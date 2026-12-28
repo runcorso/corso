@@ -15,6 +15,14 @@ describe("sidebar previews", () => {
     expect(botPreview(bot, [...visible, message({ kind: "digest", text: "[digest]" }), screen()], [], false)).toBe("I painted a sunset in JS Paint.");
   });
 
+  it("names a deal card instead of quoting the line meant for apps that can't draw one", () => {
+    const text = "Listing card. Open this chat in the latest Corso app on your computer to see it.";
+    const card = message({ text, dealCard: { kind: "listing", dealId: "deal-1" }, from: { botId: "ada", name: "Ada" } } as Partial<Message>);
+    expect(botPreview(bot, [message({ ...card, from: undefined })], [], false)).toBe("Listing");
+    expect(groupPreview({ id: "g", name: "Room", messages: [card] } as unknown as Group, [bot], [], false)).toBe("Ada: Listing");
+    expect(botPreview(bot, [message({ text, dealCard: { kind: "future", dealId: "deal-1" } } as unknown as Partial<Message>)], [], false)).toBe(text);
+  });
+
   it("shows nothing for a conversation that holds only screen frames", () => {
     expect(botPreview(bot, [screen(), screen()], [], false)).toBe("");
     expect(lastPreviewable([screen(), message({ kind: "compaction" })])).toBeUndefined();

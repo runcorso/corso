@@ -12,6 +12,7 @@ import { isClientCancellation, isStoppedTurnName } from "../../shared/client-can
 import { roomWorkingPreview } from "@/lib/room-threads";
 import { localizedCard } from "@/lib/widget-text";
 import { widgetToText } from "../../shared/widget";
+import { DEAL_CARD_KINDS } from "../../shared/deal-card";
 
 /** The newest message a preview can show. A receipt or a screen frame says nothing about the conversation on its own. */
 export function lastPreviewable<T extends { kind: string }>(messages: readonly T[] | undefined): T | undefined {
@@ -54,10 +55,17 @@ export function lastLine(bot: Bot, visible: Message[], instances: InstanceInfo[]
   if (last.kind === "activity" && last.tool) return activityPreview(last.tool, botEngine(bot, instances), last.dataResult, advanced);
   if (last.kind === "connector" && last.connector) return sidebarConnectorPreview(last.connector, t);
   if (last.kind === "routine.run" && last.routineRun) return automationRunPreview(last.routineRun);
+  const card = dealCardPreview(last);
+  if (card) return card;
   const peer = peerLine(last);
   if (peer) return `${peer.name}: ${plainPreviewText(peer.body)}`;
   if (last.role !== "user" && isClientCancellation(last.text ?? "")) return t("chat.turnStopped");
   return plainPreviewText(citationPreviewText(serverCardText(last) ?? last.text ?? ""));
+}
+
+/** A deal card by its name: its text is for an app that can't draw it (server/deals/card.ts). A card a newer Corso made keeps its text. */
+function dealCardPreview({ dealCard }: Pick<Message, "dealCard">): string | undefined {
+  return dealCard && DEAL_CARD_KINDS.includes(dealCard.kind) ? t(`dealCard.kind.${dealCard.kind}`) : undefined;
 }
 
 export function serverCardText(message: Pick<Message, "kind" | "widget">): string | undefined {
@@ -93,7 +101,7 @@ export function groupPreview(group: Group, bots: Bot[], instances: InstanceInfo[
       ? sidebarGoalRunPreview(last.goalRun)
       : last.kind === "connector" && last.connector
         ? sidebarConnectorPreview(last.connector, t)
-        : (last.text ?? "");
+        : (dealCardPreview(last) ?? last.text ?? "");
   const readable = plainPreviewText(citationPreviewText(text));
   if (last.role === "user") return t("sidebar.preview.you", { text: readable });
   return last.from ? `${last.from.name}: ${readable}` : readable;

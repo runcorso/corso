@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import type { ModelCatalog } from "../contracts.ts";
 import { userHome } from "../env-path.ts";
+import { usableDefault } from "../model-manifest/default-model.ts";
 import { conversationLanguage, serverLine } from "../server-lines.ts";
 import { topLevelJsonMember } from "../setup-import.ts";
 
@@ -48,14 +49,12 @@ export function claudeAccountFiles(env: Record<string, string | undefined>): str
   return [join(folder || join(home, ".claude"), ".config.json"), join(folder || home, ".claude.json")];
 }
 
-/** The catalog as this account may use it. A blocked default gives way to the first model the organization allows, so a
- * new bot never starts on one. */
+/** The catalog as this account may use it. A blocked default gives way to one the organization allows, so a new bot
+ * never starts on it. */
 export function withOrgBlocks(catalog: ModelCatalog, blocked: ReadonlySet<string>): ModelCatalog {
   const options: ModelCatalog["options"] = catalog.options.map(({ orgBlocked: _stale, ...option }) =>
     !option.custom && blocked.has(claudeModelKey(option.id)) ? { ...option, orgBlocked: true as const } : option);
-  const usable = (id: string) => options.some((option) => option.id === id && !option.orgBlocked && !option.needsCliUpdate);
-  const fallback = options.find((option) => !option.orgBlocked && !option.needsCliUpdate && !option.custom)?.id;
-  return { ...catalog, default: usable(catalog.default) ? catalog.default : fallback ?? catalog.default, options };
+  return { ...catalog, default: usableDefault(catalog.default, options, (option) => !option.orgBlocked && !option.needsCliUpdate), options };
 }
 
 type AccountEnv = Record<string, string | undefined>;

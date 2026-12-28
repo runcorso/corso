@@ -239,6 +239,13 @@ describe("the CLI version gate", () => {
     const subject = store({ bundled: data }).manifest;
     expect(withCliVersionGate({ ...catalog(), default: "new-model" }, "claude", [2, 1, 320], subject).default).toBe("base-model");
   });
+
+  it("starts an older CLI on the previous Sonnet, never on the expensive model at the top of the list", () => {
+    const bundled = store({ bundled: BUNDLED_MODEL_MANIFEST }).manifest;
+    const shipped = engineCatalogFrom(BUNDLED_MODEL_MANIFEST, "claude")!;
+    expect(withCliVersionGate(shipped, "claude", [2, 1, 353], bundled).default).toBe("claude-sonnet-5-5");
+    expect(withCliVersionGate(shipped, "claude", [2, 1, 354], bundled).default).toBe("claude-sonnet-5-6");
+  });
 });
 
 describe("the picker list", () => {
