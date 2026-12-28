@@ -312,10 +312,12 @@ describe("removing the Computer engine", () => {
     mkdirSync(dirname(cli), { recursive: true });
     writeFileSync(cli, `#!/usr/bin/env node\nawait import(${JSON.stringify(pathToFileURL(FAKE_CLI).href)});\n`, { mode: 0o755 });
     await new Promise((resolve) => setTimeout(resolve, SNAPSHOT_REUSE_MS));
+    await server.api("GET", "/api/instances");
+    await expect.poll(async () => (await server.bot(starter.id)).modelSelection.instanceId, { timeout: 15_000 }).toBe("later");
+    // Read after the move: the list above can answer before the CLI's version, which decides the default, is known.
     const { instances } = await server.api("GET", "/api/instances");
     const model = instances.find((instance: any) => instance.instanceId === "later").models.default;
-    await expect.poll(async () => (await server.bot(starter.id)).modelSelection, { timeout: 15_000 })
-      .toEqual({ instanceId: "later", model });
+    expect((await server.bot(starter.id)).modelSelection).toEqual({ instanceId: "later", model });
     expect(await server.moveLines(starter.threadId)).toEqual([
       `${starter.name} now uses ${ENGINE_NAME}. ${REMOVED} ${starter.name} still works on its cloud desktop.`,
     ]);
