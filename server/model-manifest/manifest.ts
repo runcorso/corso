@@ -9,6 +9,7 @@ import { DATA_DIR } from "../config.ts";
 import type { ModelCatalog } from "../contracts.ts";
 import { parseVersionTriple, versionAtLeast, type VersionTriple } from "../drivers/acp/version-probe.ts";
 import { BUNDLED_MODEL_MANIFEST, bundledEngineCatalog, engineCatalogFrom } from "./bundled.ts";
+import { usableDefault } from "./default-model.ts";
 import { parseModelManifest, type ManifestEngine, type ManifestPrice, type ModelManifestData } from "./schema.ts";
 
 export const MODEL_MANIFEST_URL = "https://raw.githubusercontent.com/runcorso/corso/corso/rebrand/server/model-manifest/model-manifest.json";
@@ -255,9 +256,7 @@ export function withCliVersionGate(catalog: ModelCatalog, engine: ManifestEngine
     const needed = floor ? parseVersionTriple(floor) : null;
     return needed && floor && !versionAtLeast(version, needed) ? { ...option, needsCliUpdate: floor } : option;
   });
-  const usable = (id: string) => options.some((option) => option.id === id && !option.needsCliUpdate);
-  const fallback = options.find((option) => !option.needsCliUpdate && !option.custom)?.id;
-  return { ...catalog, default: usable(catalog.default) ? catalog.default : fallback ?? catalog.default, options };
+  return { ...catalog, default: usableDefault(catalog.default, options, (option) => !option.needsCliUpdate), options };
 }
 
 /** The manifest's list prices and the model each alias names (Antigravity's thinking-level ids). */
