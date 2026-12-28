@@ -692,6 +692,7 @@ describe("agents-proxy MCP surface", () => {
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",

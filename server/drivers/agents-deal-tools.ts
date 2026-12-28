@@ -1,5 +1,6 @@
 // The shared deal list's tools: every bot reads and writes the same deals, parties, deadlines, documents and activity.
 // The internal route (server/routes/deals.ts) checks each input in full and keeps the rows; these schemas say the shape.
+import { DEAL_CARD_KINDS } from "../../shared/deal-card.ts";
 import {
   DEADLINE_CLEARABLE, DEADLINE_KINDS, DEADLINE_STATUSES, DEAL_CLEARABLE, DEAL_LIST_FILTERS, DEAL_SIDES, DEAL_STATUSES, DOCUMENT_STATUSES, PARTY_CLEARABLE, PARTY_ROLES,
 } from "../../shared/deals.ts";
@@ -8,7 +9,7 @@ import type { ToolCallContext, ToolCallResult } from "./agents-call.ts";
 import type { Json } from "./agents-client.ts";
 
 export const DEAL_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "deals_list", "deal_get", "deal_save", "deal_deadline_save", "deal_document_save", "deal_party_save", "deal_activity_add",
+  "deals_list", "deal_get", "deal_card", "deal_save", "deal_deadline_save", "deal_document_save", "deal_party_save", "deal_activity_add",
 ]);
 
 export async function callDealTool(name: string, args: Json, context: ToolCallContext): Promise<ToolCallResult> {
@@ -33,6 +34,19 @@ export const DEAL_TOOL_DEFINITIONS = [
     name: "deal_get",
     description: "One deal with its parties, deadlines, documents and recent activity, each date with its weekday (dueWhen, closingWhen).",
     inputSchema: { type: "object", additionalProperties: false, properties: { deal_id: dealId }, required: ["deal_id"] },
+  },
+  {
+    name: "deal_card",
+    description: "Show a deal as a card in the chat, instead of writing its facts out. Use it when asked about one deal or a closing, not in every reply. The app fills it in from the deal list and keeps it current.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        deal_id: dealId,
+        card: { type: "string", enum: DEAL_CARD_KINDS, description: "closing: days left and the next deadlines. glance: price, dates, people, documents still needed. listing: a seller's property and what's next." },
+      },
+      required: ["deal_id", "card"],
+    },
   },
   {
     name: "deal_save",

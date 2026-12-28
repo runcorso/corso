@@ -5,6 +5,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { activeLocale, intlLocale, t } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { localizedRelativeTime } from "@/lib/relative-time";
+import { useWantedDeal } from "@/lib/deal-on-today";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { botForDesk, comingUpTitle, dayBlock, deskForDeadline, doneItems, greetingFor, headlineKey, hourIn, longDate, needBot, nextWhen, streetOf, teamNeeds, teamRows, todayCards, withoutSignIns, type DoneItem, type TeamNeed, type TeamRow, type TodayCard } from "@/lib/today";
 import type { Routine } from "@/lib/routines";
@@ -59,6 +60,7 @@ export function TodayView() {
 }
 
 export function TodayPage({ view, report: full, failed, bots, routines, now, onOpenBot, onOpenNeed, onRetry, reminder, noAi = false }: TodayPageProps) {
+  useWantedDeal(view !== null);
   const locale = intlLocale();
   const report = noAi ? withoutSignIns(full) : full;
   const cards = view ? todayCards(view, locale) : [];
@@ -203,7 +205,7 @@ function Deals({ timelines, locale }: { timelines: DealTimeline[]; locale: strin
       <h2 id="today-deals" className={SECTION_TITLE}>{t("today.deals")}</h2>
       <ul className="mt-3">
         {timelines.map((timeline) => (
-          <li key={timeline.dealId} data-today-deal={timeline.dealId} className="border-t border-hairline pb-7 pt-4">
+          <li key={timeline.dealId} data-today-deal={timeline.dealId} data-deal={timeline.dealId} className="border-t border-hairline pb-7 pt-4">
             <h3 dir="auto" title={timeline.address} className="text-[15px] font-medium leading-[22px] text-ink">{streetOf(timeline.address)}</h3>
             <div className="mt-3"><DealLine timeline={timeline} locale={locale} /></div>
           </li>
@@ -221,7 +223,7 @@ const CARD_MARK: Record<TodayCard["state"], string> = {
 
 function NeedRow({ card, locale, bot, onOpenBot }: { card: TodayCard; locale: string; bot?: Bot; onOpenBot: (bot: Bot) => void }) {
   return (
-    <li data-today-card={card.key} data-urgent={card.urgent || undefined} className="flex flex-col gap-3 border-t border-hairline py-4 sm:flex-row sm:items-center sm:gap-5">
+    <li data-today-card={card.key} data-deal={card.dealId} data-urgent={card.urgent || undefined} className="flex flex-col gap-3 border-t border-hairline py-4 sm:flex-row sm:items-center sm:gap-5">
       <div className="flex min-w-0 flex-1 items-center gap-5">
         <span className="flex w-14 shrink-0 items-center">
           {card.date
@@ -260,7 +262,7 @@ function ComingUp({ rows, locale, bots }: { rows: DealComingUp[]; locale: string
             const title = comingUpTitle(row, locale);
             const desk = deskForDeadline(row);
             return (
-              <li key={row.deadline.id} data-today-deadline={row.deadline.id} className="flex items-center gap-5 border-t border-hairline py-4 text-[15px] leading-6">
+              <li key={row.deadline.id} data-today-deadline={row.deadline.id} data-deal={row.dealId} className="flex items-center gap-5 border-t border-hairline py-4 text-[15px] leading-6">
                 <time dateTime={row.deadline.dueDate} className="w-14 shrink-0">
                   <span className="block text-[13px] leading-4 text-ink-secondary">{day.weekday}</span>
                   <span className="block text-[26px] font-normal leading-8 tracking-[-0.03em] tabular-nums text-ink">{day.date}</span>

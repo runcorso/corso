@@ -1,7 +1,7 @@
 {
   "default": {
-    "bytes": 65180,
-    "sha256": "50a7dc80f8b0a3bf1186e1541e527aeaac307f5b66871906c0c15fa8eb8143a1",
+    "bytes": 65803,
+    "sha256": "88edd66ef3f0b0a9c3b0c404548224784b8b23ebb9b4870ff54fa25e7e43edd5",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -57,6 +57,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -67,8 +68,8 @@
     ]
   },
   "voice": {
-    "bytes": 65961,
-    "sha256": "0cbdfdd19f22e89a843aca4ab55b1c66a624f7fb72cdd51e74acc9d0ff4e0525",
+    "bytes": 66584,
+    "sha256": "04742988ca788b1895afba3eccc3e21469c96707554e9980f144a8e70c7905df",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -125,6 +126,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -135,8 +137,8 @@
     ]
   },
   "shared": {
-    "bytes": 67445,
-    "sha256": "03b4c5ea0f74dc879741227c5dc27d4cccb7baa0748c92d9fe0f2e4e946594b0",
+    "bytes": 68068,
+    "sha256": "0a8f6f63c618f0ded810f83dc76f654fe96cac15bd337a1b4a1db1a5619f2822",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -194,6 +196,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -204,8 +207,8 @@
     ]
   },
   "shared+voice": {
-    "bytes": 68226,
-    "sha256": "e2c756189ee91f176b3f1ecf159b647a9e9cb133567631b25af35e4c627a2674",
+    "bytes": 68849,
+    "sha256": "0d9bb0d492825e6adc82888110125cd28b09b153d51d7258cb4fc783465627fd",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -264,6 +267,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -274,8 +278,8 @@
     ]
   },
   "skills": {
-    "bytes": 67501,
-    "sha256": "37055a24c6bae66807f901ad9df890178b48942581d0e288184ed9850da8a1ec",
+    "bytes": 68124,
+    "sha256": "ccbd746f11831b91814b8e965f1dfc25fbb0f3c125223bc317751638fd1d4811",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -333,6 +337,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -343,8 +348,8 @@
     ]
   },
   "skills+voice": {
-    "bytes": 68282,
-    "sha256": "4202f64b7c978c180625b60c7b8a086dd9c9a3bb46f54f0cd8f3e2ecc68ddfd7",
+    "bytes": 68905,
+    "sha256": "3c6f4416e78171be2ef6e110e94e16190a9162e7c2652d592e3ea0f083b290a6",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -403,6 +408,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -413,8 +419,8 @@
     ]
   },
   "skills+shared": {
-    "bytes": 69766,
-    "sha256": "4753777dacdc327d1283a0c6a9d63c355192168e605be79aaa817990a1a62b49",
+    "bytes": 70389,
+    "sha256": "9ecab92049b9a7e9cf8d1a71a14284aeadb06316c1aa0f30ef8111f81870880a",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -474,6 +480,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -484,8 +491,8 @@
     ]
   },
   "skills+shared+voice": {
-    "bytes": 70547,
-    "sha256": "de34a065e06f7f7d8422d4ab4736aef2e395c242484a4b50a9104a5155ce243b",
+    "bytes": 71170,
+    "sha256": "058d355be27ec6748df04d875f0fe9ae5d55ccd98a08e273f12a878eece3575b",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -546,6 +553,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -556,8 +564,8 @@
     ]
   },
   "non-chief": {
-    "bytes": 56632,
-    "sha256": "b0834a22a33ad3b335580dd5354167a704c893f8226528fdb5b1c9d78cb205b6",
+    "bytes": 57255,
+    "sha256": "71ddfce75753b2f8bd5bc1b0aaf02191089e07e267fe1570110f0f0b2ddf693e",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -606,6 +614,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -616,8 +625,8 @@
     ]
   },
   "voice+non-chief": {
-    "bytes": 57413,
-    "sha256": "98891835a129e96953cdf104b5556605f8e4a96192804cbdd06e9adf2411356e",
+    "bytes": 58036,
+    "sha256": "1037ef659c3100946316917c393567fd4446df94dda4530544a2e3751c1101a1",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -667,6 +676,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -677,8 +687,8 @@
     ]
   },
   "shared+non-chief": {
-    "bytes": 58897,
-    "sha256": "5b4d792011b9227e3e1c32325337b253b31fe4a184b4215e9d9aab496222d1e7",
+    "bytes": 59520,
+    "sha256": "52aa79257bbbc9b495f02e78d99a455a6aa5b2f087b6c26f0aae360055d2ae2a",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -729,6 +739,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -739,8 +750,8 @@
     ]
   },
   "shared+voice+non-chief": {
-    "bytes": 59678,
-    "sha256": "af5aca60d890b6505af5c04e9c7255b6c01e5c6a885b6b8357d69b242df37e43",
+    "bytes": 60301,
+    "sha256": "abd08d6f80ff28cddc23081fbb967de1a35b0899fec670bc47d7f76d1ebb0e8f",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -792,6 +803,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -802,8 +814,8 @@
     ]
   },
   "skills+non-chief": {
-    "bytes": 58953,
-    "sha256": "281cf1f0ebddd4f95d703a09e573a2b2a6135b87f64dcf0b1d74670ac179a846",
+    "bytes": 59576,
+    "sha256": "30919333f9d072909d7577a36717744b0bdd9d19c07a52b4077d4a777740e3aa",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -854,6 +866,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -864,8 +877,8 @@
     ]
   },
   "skills+voice+non-chief": {
-    "bytes": 59734,
-    "sha256": "463c949d4e69a3fca5281c47333780bfe491f1fb57e649e0e994a390c1bd7418",
+    "bytes": 60357,
+    "sha256": "dd8eaaca50fdffe2103b114584640bd610fde81b4d80a71f7a6ec2f072a60990",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -917,6 +930,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -927,8 +941,8 @@
     ]
   },
   "skills+shared+non-chief": {
-    "bytes": 61218,
-    "sha256": "66380f304015ce39c622f3d3c3aef39aa2d5831ef1b9aa34791737f55849e866",
+    "bytes": 61841,
+    "sha256": "b16f70d2ea323156ff6b247399e12cabe7b607ac1d0a5730ee6c7592d1f30a9d",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -981,6 +995,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -991,8 +1006,8 @@
     ]
   },
   "skills+shared+voice+non-chief": {
-    "bytes": 61999,
-    "sha256": "2f875e95f8cda1ff94b960bc424301f0e93231b9ae07f04418ffc57dbcd93d16",
+    "bytes": 62622,
+    "sha256": "33d1e002202680129c01d364fb0d7e554eb71f7347aace6c4ff9b9d8bcc75af4",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1046,6 +1061,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1056,8 +1072,8 @@
     ]
   },
   "skills+shared+voice+cloud-home": {
-    "bytes": 70313,
-    "sha256": "3dd48e7da5e35b66747c3c356a016e0929eb519a4a4694217447594ce2db76c6",
+    "bytes": 70936,
+    "sha256": "63eeb7fa4e6470c52fa65b123a584af2955d88719b317d4ceb8e624bb05a2f24",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1118,6 +1134,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1128,8 +1145,8 @@
     ]
   },
   "skills+shared+voice+non-chief+cloud-home": {
-    "bytes": 61765,
-    "sha256": "cbb5faf440ec146b724cfdb05e182f654ac54625f91da94baa66a492cdf23ef2",
+    "bytes": 62388,
+    "sha256": "aac8b9a8ad6aeadb6468e177022f63416bcecbc829b4b86aee9f8a527e03c679",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1183,6 +1200,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1193,8 +1211,8 @@
     ]
   },
   "skills+shared+voice+x": {
-    "bytes": 74386,
-    "sha256": "57b2fbc8b8430ff85730fff3b83b96826908378761b36c4316d545df7f9ff54a",
+    "bytes": 75009,
+    "sha256": "9336a5631b8cbf6992554778a7bd56a54797eb215a14870c11ce6ee5960331e7",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1259,6 +1277,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1269,8 +1288,8 @@
     ]
   },
   "skills+shared+voice+x+team": {
-    "bytes": 74386,
-    "sha256": "57b2fbc8b8430ff85730fff3b83b96826908378761b36c4316d545df7f9ff54a",
+    "bytes": 75009,
+    "sha256": "9336a5631b8cbf6992554778a7bd56a54797eb215a14870c11ce6ee5960331e7",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1335,6 +1354,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1345,8 +1365,8 @@
     ]
   },
   "skills+shared+voice+x+team+images": {
-    "bytes": 76333,
-    "sha256": "441561f14c79b55bd9032460bb78f897edc0454e5609009f30c64ace4e0a7433",
+    "bytes": 76956,
+    "sha256": "5344f5044e4117a21beba941d14371c9ed5e755c5cb09ca0cbadbb3129b70811",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1413,6 +1433,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1423,8 +1444,8 @@
     ]
   },
   "default+legacy-switches": {
-    "bytes": 65180,
-    "sha256": "50a7dc80f8b0a3bf1186e1541e527aeaac307f5b66871906c0c15fa8eb8143a1",
+    "bytes": 65803,
+    "sha256": "88edd66ef3f0b0a9c3b0c404548224784b8b23ebb9b4870ff54fa25e7e43edd5",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1480,6 +1501,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1490,8 +1512,8 @@
     ]
   },
   "default+mausbot": {
-    "bytes": 65831,
-    "sha256": "100fe20fa27fe7be383e3ab5fe86e7026b63afac564e4a5012065a3d904f2711",
+    "bytes": 66454,
+    "sha256": "f93e29754b795b7725f30d1b8a935135ab2f702644a9289095b73f91c708499c",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1547,6 +1569,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1559,8 +1582,8 @@
     ]
   },
   "skills+shared+voice+mausbot": {
-    "bytes": 71198,
-    "sha256": "147ef72c6ce5181e256a5ba6a7cf592b1158561716970a6d4c750250628dbd74",
+    "bytes": 71821,
+    "sha256": "601783dfc5bd082024e7e95054d987fe3387d618fc413cb1296182e40699304f",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1621,6 +1644,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1633,8 +1657,8 @@
     ]
   },
   "default+no-computer-pick": {
-    "bytes": 63980,
-    "sha256": "49a51968cc83a8c675fc4dd62fadf84da69f8759e2e265abfbfcc308c99d9cab",
+    "bytes": 64603,
+    "sha256": "26d91490b6ed9e1df0983674e37fcdfb195fc660f8b7bb8bd3c682be3a9c7e3a",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1689,6 +1713,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1699,8 +1724,8 @@
     ]
   },
   "default+room": {
-    "bytes": 60540,
-    "sha256": "a9b92a58ccdd5913109c99a01201153ce9a267552236ae5d74be8db0fc8f5ffc",
+    "bytes": 61163,
+    "sha256": "6b733ad90da908b7fa16d717f6437565032d5dfab3f00055e02a777e218b7d05",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1749,6 +1774,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1759,8 +1785,8 @@
     ]
   },
   "non-chief+room": {
-    "bytes": 51992,
-    "sha256": "b7aa40a5792ca7eb4437f1e60fed9aaf10f50c77e15a14e0284d57cf016bd443",
+    "bytes": 52615,
+    "sha256": "726c5e293aa23a7cc4363259484dddb95d118bf1375bd101be85df8084a834c4",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1802,6 +1828,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1812,8 +1839,8 @@
     ]
   },
   "default+images": {
-    "bytes": 67127,
-    "sha256": "39e6903a44593cb0c90a70084aa3d9a0d7ab1f5e4a97040c142f047ac565cccc",
+    "bytes": 67750,
+    "sha256": "5968c9bd74ae42ffd58adaefaca6661fd5c78643912108cbca69db9f785ea671",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -1871,6 +1898,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1881,8 +1909,8 @@
     ]
   },
   "skills+shared+voice+x+team+images+hosting": {
-    "bytes": 78196,
-    "sha256": "6626dd4220e430749e3c74ae158a2c08464c2841b322a747608a3abb502da12a",
+    "bytes": 78819,
+    "sha256": "fd4c944184d22f79d1694a42567d15898a34d63b94e4c277faf808d24faea118",
     "tools": [
       "tool_result_read",
       "list_shared_computers",
@@ -1951,6 +1979,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -1961,8 +1990,8 @@
     ]
   },
   "default+hosting": {
-    "bytes": 67043,
-    "sha256": "558b8aa3516d99dfd04c94282be730159ede5a5c3cfd7229b0b67bc452c52f8a",
+    "bytes": 67666,
+    "sha256": "038fc55b5c0189d0d85bf62b0f89df422614d9bd6316c1defb03f2d032bae8d8",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -2020,6 +2049,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -2030,8 +2060,8 @@
     ]
   },
   "default+tools-off": {
-    "bytes": 60862,
-    "sha256": "145eef19b5248ddf5f21880fe88c5770ed325bed01b3554fac04a051d2c1e01f",
+    "bytes": 61485,
+    "sha256": "e8f83308b31da9960a5290c211e1fb714df997047df2ab2bb3eac0bd93ef6220",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -2083,6 +2113,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",
@@ -2093,8 +2124,8 @@
     ]
   },
   "default+no-bug-reports": {
-    "bytes": 64597,
-    "sha256": "40a4cb033734f8b7a6a665da51bc4fbd33362eb3738002fca8f1954ecba71930",
+    "bytes": 65220,
+    "sha256": "7b8395b5b827caa6ccdf8826c0dc21a953fb0fd73879feac38827f40706bc3f7",
     "tools": [
       "tool_result_read",
       "list_room_targets",
@@ -2149,6 +2180,7 @@
       "app_settings",
       "deals_list",
       "deal_get",
+      "deal_card",
       "deal_save",
       "deal_deadline_save",
       "deal_document_save",

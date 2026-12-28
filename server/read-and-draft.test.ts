@@ -89,7 +89,7 @@ describe("the fence around a read-and-draft run", () => {
   it("lets it read the deal list, and refuses every deal write", () => {
     const { gate } = fence();
     for (const tool of ["deals_list", "deal_get"]) expect(gate.refusesRoute(bot, "run-thread", "POST", `/api/internal/deals/${tool}`), tool).toBe(false);
-    for (const tool of ["deal_save", "deal_deadline_save", "deal_document_save", "deal_party_save", "deal_activity_add"]) {
+    for (const tool of ["deal_card", "deal_save", "deal_deadline_save", "deal_document_save", "deal_party_save", "deal_activity_add"]) {
       expect(gate.refusesRoute(bot, "run-thread", "POST", `/api/internal/deals/${tool}`), tool).toBe(true);
     }
   });

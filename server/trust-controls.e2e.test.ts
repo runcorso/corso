@@ -521,6 +521,28 @@ it("asks before a change to how someone on a deal is reached, at Full access and
   });
 }, 60_000);
 
+it("shows a deal card that carries only the deal's id, and gives the deal itself to admins alone", async () => {
+  const b = await bot("Deal cards");
+  const token = await mint(b.id, b.threadId, "agents");
+  const saved = await api("POST", "/api/internal/deals/deal_save", { address: "88 Fixture Ridge Rd", side: "seller", price: 731_000 }, token);
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+  const dealId = JSON.parse(saved.body.text).id;
+  const shown = await api("POST", "/api/internal/deals/deal_card", { deal_id: dealId, card: "listing" }, token);
+  expect(shown.status, JSON.stringify(shown.body)).toBe(200);
+
+  const row = (await cards(b.threadId)).find(message => message.dealCard);
+  expect(row).toMatchObject({ dealCard: { kind: "listing", dealId }, text: expect.stringContaining("Listing card.") });
+  expect(JSON.stringify(row)).not.toMatch(/Fixture Ridge|731/);
+
+  expect((await api("GET", `/api/deals/${dealId}`)).status).toBe(200);
+  const refused = await api("GET", `/api/deals/${dealId}`, undefined, member);
+  expect(refused.status).toBe(403);
+  expect(JSON.stringify(refused.body)).not.toMatch(/Fixture Ridge|731/);
+
+  expect((await api("POST", "/api/internal/deals/deal_card", { deal_id: "deal-000000000000", card: "glance" }, token)).status).toBe(404);
+  expect((await cards(b.threadId)).filter(message => message.dealCard), "a refused card posts nothing").toHaveLength(1);
+});
+
 it("holds a bot to the connected accounts its scopes name", async () => {
   const b = await bot("Account limits");
   const token = await mint(b.id, b.threadId);

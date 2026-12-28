@@ -2435,6 +2435,33 @@
       }
     },
     {
+      "name": "deal_card",
+      "description": "Show a deal as a card in the chat, instead of writing its facts out. Use it when asked about one deal or a closing, not in every reply. The app fills it in from the deal list and keeps it current.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "deal_id": {
+            "type": "string",
+            "description": "From deals_list."
+          },
+          "card": {
+            "type": "string",
+            "enum": [
+              "closing",
+              "glance",
+              "listing"
+            ],
+            "description": "closing: days left and the next deadlines. glance: price, dates, people, documents still needed. listing: a seller's property and what's next."
+          }
+        },
+        "required": [
+          "deal_id",
+          "card"
+        ]
+      }
+    },
+    {
       "name": "deal_save",
       "description": "Add a deal to the shared deal list, or change one: only the fields given change. Add to its notes with notes_append; notes replaces them all.",
       "inputSchema": {

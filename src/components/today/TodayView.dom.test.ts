@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { openDealOnToday } from "@/lib/deal-on-today";
 import { setLocale } from "@/lib/i18n";
 import type { Bot } from "@/state/store";
 import type { DealTodayView } from "../../../shared/deals";
@@ -181,4 +182,17 @@ it("leads with the whole team: a Desk's question beside the deadlines, then what
   await act(async () => host.querySelector<HTMLButtonElement>("[data-today-bot='waiting'] button")!.click());
   expect(props.onOpenBot).toHaveBeenCalledWith(marketing);
   expect(host.querySelector("[data-today-activity='run']")?.textContent).toContain("Weekend open house posts");
+});
+
+it("brings the deal a chat card asked for into view, once", async () => {
+  const showToday = vi.fn();
+  openDealOnToday(showToday, "d3");
+  expect(showToday).toHaveBeenCalledOnce();
+  await draw({ view: null });
+  await draw({});
+  expect((document.activeElement as HTMLElement).dataset).toMatchObject({ deal: "d3", todayDeadline: "k3" });
+  (document.activeElement as HTMLElement).blur();
+  await draw({ view: null });
+  await draw({});
+  expect(document.activeElement).toBe(document.body);
 });

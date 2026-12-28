@@ -128,6 +128,10 @@ technical, so it reads larger: a 44px headline at 400, 38px day numbers at 400,
 17px titles at 500 and 13–15px body text. Only the first run, below, comes near this scale.
 [`STYLE.md`](STYLE.md) says why it looks the way it does.
 
+A deal's card in the chat (`src/components/deal-card/`) borrows from it, so a deal
+looks the same in both places: one 38px day count or 26px price, under a 17px
+address, with 15px rows.
+
 The first run (`src/components/onboarding/`) is the other: one thing on each
 screen, under a 32px headline at 400, with 15px names and 13–15px body text.
 
