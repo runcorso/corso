@@ -8,7 +8,8 @@ import { launchVerificationServer, runControlOmb, verificationServerEnvironment 
 import { waitForExit } from "./testing/cleanup.ts";
 
 const EMPTY = { instanceId: "", model: "" };
-const DEFAULT = { instanceId: "claude", model: "claude-sonnet-5" };
+/** The fixture's CLI is older than the newest Sonnet needs, so new bots start on the one before it. */
+const DEFAULT = { instanceId: "claude", model: "claude-sonnet-5-5" };
 const CHOSEN = { instanceId: "claude", model: "claude-opus-5" };
 const FAKE_CLI = fileURLToPath(new URL("./testing/fake-claude-cli.ts", import.meta.url));
 
