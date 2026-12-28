@@ -2,6 +2,7 @@
 // never "clear it": a field is cleared only by naming it in `clear`.
 import { z } from "zod";
 
+import { DEAL_CARD_KINDS } from "../../shared/deal-card.ts";
 import {
   DEADLINE_CLEARABLE, DEADLINE_STATUSES, DEAL_CLEARABLE, DEAL_LIST_FILTERS, DEAL_SIDES, DEAL_STATUSES, DOCUMENT_STATUSES, PARTY_CLEARABLE, PARTY_ROLES,
 } from "../../shared/deals.ts";
@@ -36,6 +37,8 @@ const clear = <T extends readonly [string, ...string[]]>(fields: T) => optional(
 export const dealsListInput = z.object({ status: optional(z.enum(DEAL_LIST_FILTERS)) }).strict();
 
 export const dealGetInput = z.object({ deal_id: id }).strict();
+
+export const dealCardShowInput = z.object({ deal_id: id, card: z.enum(DEAL_CARD_KINDS) }).strict();
 
 export const dealSaveInput = z.object({
   deal_id: optional(id),
@@ -87,6 +90,7 @@ export const activityAddInput = z.object({
 }).strict();
 
 export type DealsListInput = z.infer<typeof dealsListInput>;
+export type DealCardShowInput = z.infer<typeof dealCardShowInput>;
 export type DealSaveInput = z.infer<typeof dealSaveInput>;
 export type DeadlineSaveInput = z.infer<typeof deadlineSaveInput>;
 export type DocumentSaveInput = z.infer<typeof documentSaveInput>;
@@ -97,6 +101,7 @@ export type ActivityAddInput = z.infer<typeof activityAddInput>;
 export const DEAL_TOOL_INPUTS = {
   deals_list: dealsListInput,
   deal_get: dealGetInput,
+  deal_card: dealCardShowInput,
   deal_save: dealSaveInput,
   deal_deadline_save: deadlineSaveInput,
   deal_document_save: documentSaveInput,

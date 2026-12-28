@@ -115,6 +115,7 @@ const TEAM_ACTION_KEYS: Record<string, string> = {
   rename_thread: "activity.tool.team.renameThread",
   coordinate_bots: "activity.tool.team.coordinateBots",
   deal_activity_add: "activity.tool.team.dealActivityAdd",
+  deal_card: "activity.tool.team.dealCard",
   deal_deadline_save: "activity.tool.team.dealDeadlineSave",
   deal_document_save: "activity.tool.team.dealDocumentSave",
   deal_get: "activity.tool.team.dealGet",

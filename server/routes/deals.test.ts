@@ -6,7 +6,7 @@ import type { OutboundHold, OutboundHoldAnswer, OutboundHoldBot } from "../outbo
 import { outboundCard } from "../outbound-requests.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { callRoute } from "./call-route.ts";
-import { createDealRoutes, createDealToolRoutes, dayInWords } from "./deals.ts";
+import { createDealRoutes, createDealToolRoutes, dayInWords, type DealToolDeps } from "./deals.ts";
 import { PASS } from "./table.ts";
 
 const owner: RequestAuth = { kind: "loopback", scopes: ["admin", "client"] };
@@ -17,10 +17,11 @@ afterEach(() => store?.close());
 
 type Hold = OutboundHold["hold"];
 const asksNobody: Hold = async () => { throw new Error("nobody should be asked"); };
+const noCard = (): string | null => { throw new Error("no card should be shown"); };
 const deskOf = (id: string): OutboundHoldBot | null => (id === "bot-deal" ? { id, name: "Deal Desk", color: "blue", outbound: { policy: "allow" }, notifications: true } : null);
 
-async function tool(name: string, body: unknown, botId = "bot-deal", at = NOON_MARCH_8_DENVER, timeZone = "America/Denver", asks: { hold?: Hold; active?: () => boolean } = {}) {
-  const routes = createDealToolRoutes({ store, bot: deskOf, timeZone: () => timeZone, outbound: () => ({ hold: asks.hold ?? asksNobody }), now: () => at });
+async function tool(name: string, body: unknown, botId = "bot-deal", at = NOON_MARCH_8_DENVER, timeZone = "America/Denver", asks: { hold?: Hold; active?: () => boolean; postCard?: DealToolDeps["postCard"] } = {}) {
+  const routes = createDealToolRoutes({ store, bot: deskOf, timeZone: () => timeZone, outbound: () => ({ hold: asks.hold ?? asksNobody }), postCard: asks.postCard ?? noCard, now: () => at });
   let reply: { status: number; body: Record<string, unknown> } | null = null;
   const out = await routes({
     method: "POST", path: `/api/internal/deals/${name}`, res: {} as ServerResponse, botId, threadId: "t1", readBody: async () => body,
@@ -87,7 +88,7 @@ describe("the deal tools' internal calls", () => {
 
   it("pass on any other internal path or method", async () => {
     store = openDealStore(":memory:");
-    const routes = createDealToolRoutes({ store, bot: deskOf, timeZone: () => "UTC", outbound: () => ({ hold: asksNobody }) });
+    const routes = createDealToolRoutes({ store, bot: deskOf, timeZone: () => "UTC", outbound: () => ({ hold: asksNobody }), postCard: noCard });
     const call = (method: string, path: string) => routes({ method, path, res: {} as ServerResponse, json: () => {}, botId: "b", threadId: "t1", readBody: async () => ({}), active: () => true, signal: () => new AbortController().signal });
     expect(await call("GET", "/api/internal/deals/deals_list")).toBe(PASS);
     expect(await call("POST", "/api/internal/deals/deal_delete")).toBe(PASS);
@@ -154,6 +155,39 @@ describe("a change to how someone on a deal is reached", () => {
     expect((await save({ deal_id: deal.id, party_id: "pty-000000000000", email: "who@example.com" }, asksNobody)).status).toBe(404);
     expect((await save({ deal_id: deal.id, party_id: party.id, email: "not an address" }, asksNobody)).status).toBe(400);
     expect(store.get(deal.id)!.recentActivity).toEqual([]);
+  });
+});
+
+describe("deal_card", () => {
+  const PRIVATE = { address: "1847 Larkspur Ln, Boulder, CO", price: 875_000, closing_date: "2026-03-20" };
+  type Shown = Parameters<DealToolDeps["postCard"]>;
+
+  it("puts a card in the Desk's own conversation that names the deal by id and says nothing of it", async () => {
+    store = openDealStore(":memory:", { now: () => NOON_MARCH_8_DENVER });
+    const deal = store.saveDeal({ ...PRIVATE, side: "seller" });
+    store.saveParty({ deal_id: deal.id, role: "seller", name: "Dana Whitlock" });
+    for (const card of ["closing", "glance", "listing"] as const) {
+      const shown: Shown[] = [];
+      const { reply } = await tool("deal_card", { deal_id: deal.id, card }, undefined, undefined, undefined, { postCard: (...args) => { shown.push(args); return "m1"; } });
+      expect(reply?.status).toBe(200);
+      expect(shown).toEqual([["bot-deal", "t1", { text: expect.stringMatching(/Open this chat in the latest Corso app/), textCode: `chat.notice.dealCard.${card}`, dealCard: { kind: card, dealId: deal.id } }]]);
+      expect(JSON.stringify(shown)).not.toMatch(/Larkspur|875|2026|Whitlock/);
+    }
+  });
+
+  it("takes only a deal and a card: a number the model writes is refused", async () => {
+    store = openDealStore(":memory:");
+    const deal = store.saveDeal(PRIVATE);
+    expect((await tool("deal_card", { deal_id: deal.id, card: "closing", days: 3 })).reply).toMatchObject({ status: 400, body: { error: expect.stringContaining('"days"') } });
+    expect((await tool("deal_card", { deal_id: deal.id, card: "invoice" })).reply?.status).toBe(400);
+  });
+
+  it("shows nothing for a deal that isn't there, a buyer's deal as a listing, or a conversation that is gone", async () => {
+    store = openDealStore(":memory:");
+    const deal = store.saveDeal({ ...PRIVATE, side: "buyer" });
+    expect((await tool("deal_card", { deal_id: "deal-000000000000", card: "glance" })).reply?.status).toBe(404);
+    expect((await tool("deal_card", { deal_id: deal.id, card: "listing" })).reply).toMatchObject({ status: 400, body: { error: expect.stringContaining("Show glance") } });
+    expect((await tool("deal_card", { deal_id: deal.id, card: "glance" }, undefined, undefined, undefined, { postCard: () => null })).reply).toMatchObject({ status: 404, body: { error: expect.stringContaining("conversation is gone") } });
   });
 });
 

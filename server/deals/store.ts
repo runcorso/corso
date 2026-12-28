@@ -26,8 +26,11 @@ import {
   type DealToday,
   type DealTodayView,
 } from "../../shared/deals.ts";
+import { dayNumber, daysBetween, isPastDue, localClock, localDay } from "../../shared/deal-days.ts";
 import { contactChange, contactChangeNote, type ContactChange, type DealContact } from "./contact-change.ts";
 import type { ActivityAddInput, DeadlineSaveInput, DealSaveInput, DocumentSaveInput, PartySaveInput } from "./inputs.ts";
+
+export { localClock, localDay };
 
 type DealClearable = (typeof DEAL_CLEARABLE)[number];
 
@@ -159,25 +162,6 @@ const activityOf = (row: Row): DealActivity => ({
 });
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(6).toString("hex")}`;
-
-/** The calendar day `at` falls on in `timeZone`, as YYYY-MM-DD. Throws a RangeError for a zone Intl does not know. */
-export function localDay(at: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
-/** The wall-clock time `at` reads in `timeZone`, as 24-hour HH:MM, the form a deadline's due_time is kept in. */
-export function localClock(at: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "00";
-  return `${part("hour")}:${part("minute")}`;
-}
-
-const dayNumber = (day: string): number => {
-  const [year, month, date] = day.split("-").map(Number) as [number, number, number];
-  return Date.UTC(year, month - 1, date) / 86_400_000;
-};
 
 export function addDays(day: string, days: number): string {
   return new Date((dayNumber(day) + days) * 86_400_000).toISOString().slice(0, 10);
@@ -425,10 +409,9 @@ export function openDealStore(dataDir: string, options: { now?: () => number } =
     for (const row of due) {
       const deadline = deadlineOf(row);
       const item = { dealId: deadline.dealId, address: str(row.address), side: str(row.deal_side) as DealSide, dealStatus: str(row.deal_status) as DealStatus, deadline };
-      // Past due: an earlier day, or today once its time (when it has one) has gone by.
-      const overdue = deadline.dueDate < day || (deadline.dueDate === day && deadline.dueTime !== null && deadline.dueTime <= clock);
+      const overdue = isPastDue(deadline.dueDate, deadline.dueTime, day, clock);
       if (deadline.dueDate <= day) needsYou.push({ type: "deadline", ...item, overdue });
-      else comingUp.push({ ...item, daysAway: dayNumber(deadline.dueDate) - dayNumber(day) });
+      else comingUp.push({ ...item, daysAway: daysBetween(day, deadline.dueDate) });
     }
     const unsigned = all(
       `SELECT doc.*, d.address FROM deal_documents doc JOIN deals d ON d.id = doc.deal_id
@@ -445,7 +428,7 @@ export function openDealStore(dataDir: string, options: { now?: () => number } =
   function timelinesOn(day: string, clock: string): DealTimeline[] {
     const deals = all("SELECT * FROM deals WHERE status = 'under_contract' ORDER BY closing_date IS NULL, closing_date, address").map(dealOf);
     const stateOf = (date: string, time: string | null, done: boolean): DealTimelineStop["state"] =>
-      done ? "done" : date < day || (date === day && time !== null && time <= clock) ? "overdue" : date === day ? "today" : "ahead";
+      done ? "done" : isPastDue(date, time, day, clock) ? "overdue" : date === day ? "today" : "ahead";
     return deals.flatMap((deal) => {
       const deadlines = all(`SELECT dl.* FROM deal_deadlines dl WHERE dl.deal_id = ? AND dl.status != 'waived' ORDER BY ${DUE_ORDER}`, deal.id).map(deadlineOf);
       const stops: DealTimelineStop[] = deadlines.map((deadline) => ({

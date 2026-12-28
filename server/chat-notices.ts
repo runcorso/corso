@@ -155,6 +155,9 @@ export const CHAT_NOTICE = {
     "{bot} used more memory than this computer allows for one Desk ({used} MB of {cap} MB) while memory was running short, so I stopped this task to keep the other Desks running. Send the message again to start over; if it keeps happening, give this task less to do at once, or give this computer more memory.",
   "chat.notice.memoryReclaimedBrowserDetail": "Ran out of room, so I closed the browser to keep everything else running. ({detail})",
   "chat.notice.memoryReclaimedTaskDetail": "Ran out of room, so I stopped this task to keep everything else running. ({detail})",
+  "chat.notice.dealCard.closing": "Closing countdown. Open this chat in the latest Corso app on your computer to see it.",
+  "chat.notice.dealCard.glance": "Deal at a glance. Open this chat in the latest Corso app on your computer to see it.",
+  "chat.notice.dealCard.listing": "Listing card. Open this chat in the latest Corso app on your computer to see it.",
   "chat.notice.outOfProcesses": "There is no room to start another program ({code}), so this task could not run. Nothing was sent to the AI. It starts again by itself when there is room.",
 } as const;
 

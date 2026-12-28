@@ -6,6 +6,7 @@ import type { ServerResponse } from "node:http";
 import type { z } from "zod";
 
 import { DEAL_LIST_FILTERS, type DealListFilter } from "../../shared/deals.ts";
+import { showDealCard, type DealCardLine, type PostDealCard } from "../deals/card.ts";
 import { contactChangeCard } from "../deals/contact-change.ts";
 import { DealStoreError, isTimeZone, localDay, type DealStore } from "../deals/store.ts";
 import { DEAL_ID, DEAL_TOOL_INPUTS, inputProblem, type DealToolName, type PartySaveInput } from "../deals/inputs.ts";
@@ -61,12 +62,14 @@ export interface DealToolDeps {
   store: DealStore;
   bot(id: string): OutboundHoldBot | null | undefined;
   timeZone(): string;
+  /** Puts a deal card in the bot's conversation; its message id, or null when the conversation is gone. */
+  postCard(botId: string, threadId: string, line: DealCardLine): string | null;
   outbound(): Pick<OutboundHold, "hold">;
   now?: () => number;
 }
 
 type Bot = { id: string; name: string };
-type ToolRun = { [K in DealToolName]: (store: DealStore, input: z.infer<(typeof DEAL_TOOL_INPUTS)[K]>, bot: Bot) => unknown };
+type ToolRun = { [K in DealToolName]: (store: DealStore, input: z.infer<(typeof DEAL_TOOL_INPUTS)[K]>, bot: Bot, post: PostDealCard) => unknown };
 
 const RUN: ToolRun = {
   deals_list: (store, input) => ({ deals: store.list(input.status) }),
@@ -75,6 +78,7 @@ const RUN: ToolRun = {
     if (!detail) throw new DealStoreError(404, `There is no deal ${input.deal_id}. Find its id with deals_list.`);
     return detail;
   },
+  deal_card: (store, input, _bot, post) => showDealCard(store, input, post),
   deal_save: (store, input) => store.saveDeal(input),
   deal_deadline_save: (store, input) => store.saveDeadline(input),
   deal_document_save: (store, input) => store.saveDocument(input),
@@ -150,7 +154,7 @@ export function createDealToolRoutes(deps: DealToolDeps) {
       const refused = tool === "deal_party_save" ? await refusedByPerson(parsed.data as PartySaveInput, ctx) : null;
       if (refused) return { status: 403, body: { error: refused.text, settled: refused.settled } };
       // A correlated union: parsed.data is the input of this very tool.
-      const saved = RUN[tool](deps.store, parsed.data as never, { id: ctx.botId, name: deps.bot(ctx.botId)?.name ?? ctx.botId });
+      const saved = RUN[tool](deps.store, parsed.data as never, { id: ctx.botId, name: deps.bot(ctx.botId)?.name ?? ctx.botId }, (line) => deps.postCard(ctx.botId, ctx.threadId, line));
       return { status: 200, body: { text: JSON.stringify(withDaysInWords(saved, today)) } };
     } catch (error) {
       if (error instanceof DealStoreError) return { status: error.status, body: { error: `${tool} was not run: ${error.message}` } };
