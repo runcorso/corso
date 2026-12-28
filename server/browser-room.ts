@@ -61,9 +61,11 @@ export function defaultBrowserRoomSize(env: NodeJS.ProcessEnv = process.env): nu
 /** What the room may close for a bot waiting on a slot (how long the browser sat unused), or null. A browser no turn holds
  * may go. One a running turn holds goes only here, never in the regular idle sweep, and only once it sat unused for the
  * idle time and reopens with its sign-ins: open pages are lost either way, and a temporary browser would lose its
- * sign-ins too, so the turn keeps it. */
-export function spareForRoom(spare: { idleMs: number; savesSignIns: boolean } | null, turn: { holds: boolean; idleMs: number }): number | null {
+ * sign-ins too, so the turn keeps it. One whose sign-in card still waits for the person (`awaitsPerson`) may hold a
+ * half-filled form, so it ranks behind every other: below 0, the longest unused of those first. */
+export function spareForRoom(spare: { idleMs: number; savesSignIns: boolean } | null, turn: { holds: boolean; idleMs: number; awaitsPerson?: boolean }): number | null {
   if (spare === null) return null;
+  if (!turn.holds && turn.awaitsPerson) return -1 / (1 + spare.idleMs);
   if (!turn.holds) return spare.idleMs;
   return spare.savesSignIns && spare.idleMs >= turn.idleMs ? spare.idleMs : null;
 }

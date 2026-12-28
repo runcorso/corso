@@ -53,13 +53,15 @@ import { augmentedPath } from "../env-path.ts";
 import { harnessMcpTokenEnv } from "../harness-mcp-token.ts";
 import type { FillLoginDeps } from "../login-fill.ts";
 import { AGENTS_NODE_FLAG, SPAWNED_PROXIES } from "../proxy-paths.ts";
-import type { Store } from "../store.ts";
+import type { BotRecord, Store } from "../store.ts";
 import type { TurnOwner, TurnResources } from "../turn-resources.ts";
 
 export interface BrowserHostDeps {
   cfg: AppConfig;
   /** Current application language for every built-in browser launch. */
   language?(): string | undefined;
+  /** The open sign-in cards asked no longer ago than `withinMs` that wait for the person in a bot's browser. */
+  browserPleas?(withinMs: number): ReadonlyArray<{ botId: string; threadId: string }>;
   /** The store is built after this host, so it is read when used. */
   store(): Pick<Store, "bots" | "bot" | "botByThread">;
   turnResources: Pick<TurnResources, "free" | "holder" | "onClaim">;
@@ -109,6 +111,9 @@ const BOT_SESSION = /^bot-[A-Za-z0-9_.-]+$/;
 /** However short of room the server is, a bot's browser stays this long after its last use: a turn's next browser call is
  * seldom further apart. */
 const BROWSER_IDLE_FLOOR_MS = 60_000;
+/** How long a browser stays open for a person who was asked to sign in or solve a check in it. Closing it would lose the
+ * form the bot had begun; a card nobody answers must not keep a browser open for good. */
+const AWAITED_BROWSER_MS = 4 * 60 * 60_000;
 
 export function createBrowserHost(deps: BrowserHostDeps) {
   const { cfg, turnResources, activeInternalGenerationByThread, mintInternalCapability, DESKTOP_MANAGED, CLOUD_HOME, PORT } = deps;
@@ -122,7 +127,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
   // Only a bot waiting for a slot closes a browser a running turn holds; the idle sweep below never does.
   const browserRoom = new BrowserRoom({
     max: deps.browsersAtOnce ?? (() => defaultBrowserRoomSize()),
-    spare: (session) => spareForRoom(agentBrowserRuntime.spare(session), { holds: !turnResources.free(`browser:${session}`), idleMs: idleMs() }),
+    spare: (session) => spareForRoom(agentBrowserRuntime.spare(session), { holds: !turnResources.free(`browser:${session}`), idleMs: idleMs(), awaitsPerson: awaitsPerson(session) }),
     close: (session) => agentBrowserRuntime.closeIfIdle(session, 1),
     // Short of room for its processes, an idle engine goes before this browser waits or is refused (session-idle.ts).
     ...(processRoom ? { admit: async (session: string) => {
@@ -169,6 +174,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     idleMs,
     language: deps.language,
     held: (session) => !turnResources.free(`browser:${session}`),
+    awaitsPerson,
     log: (line) => console.warn(line),
   });
   const lendRefusal = deps.lendRefusal ?? ((): LendRefusal => "unproven");
@@ -270,7 +276,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     owns: (session) => belongs(session) || (Boolean(CLOUD_HOME) && BOT_SESSION.test(session)),
     live: (session) => usedBrowserSessions.has(session) && belongs(session),
     held: (session) => !turnResources.free(`browser:${session}`),
-    closeIdle: (session) => browserRuntime.closeIfIdle(session, idleMs(), usedBrowserSessions.get(session)),
+    closeIdle: async (session) => !awaitsPerson(session) && browserRuntime.closeIfIdle(session, idleMs(), usedBrowserSessions.get(session)),
   });
   // A browser that has ended keeps no loopback listener: its gate opens again with it, on the same port where it can, and
   // the session's launch settings are worked out again then.
@@ -511,12 +517,23 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     }
     await Promise.all([...sessions].map(([session, spec]) => closeForMemory(session, spec)));
   }
+  /** The session a bot works in for a conversation; a temporary browser has none until its first call. */
+  function conversationBrowser(bot: Pick<BotRecord, "id" | "browserProfile">, threadId: string): string | undefined {
+    const audience = browserAudience(threadId);
+    return bot.browserProfile === "guest" ? temporaryBrowserSessions.get(bot.id + audienceBrowserSuffix(audience)) : currentBrowserSession(bot.id, bot.browserProfile, audience);
+  }
+  /** Whether an open sign-in card waits for the person in this browser. */
+  function awaitsPerson(session: string): boolean {
+    return (deps.browserPleas?.(AWAITED_BROWSER_MS) ?? []).some(({ botId, threadId }) => {
+      const bot = store.bot(botId);
+      return bot !== undefined && bot !== null && conversationBrowser(bot, threadId) === session;
+    });
+  }
   /** The browser a thread's bot would start; a temporary one has no session until its first call. My Chrome is the person's own. */
   function threadBrowser(threadId: string): { session: string | undefined; spec: Spec | undefined } | null {
     const bot = store.botByThread(threadId);
     if (!bot || bot.browser === false || bot.computer === "off" || !builtInBrowserEnabled(cfg) || usesMyChrome(bot.browserProfile)) return null;
-    const audience = browserAudience(threadId);
-    const session = bot.browserProfile === "guest" ? temporaryBrowserSessions.get(bot.id + audienceBrowserSuffix(audience)) : currentBrowserSession(bot.id, bot.browserProfile, audience);
+    const session = conversationBrowser(bot, threadId);
     return { session, spec: session === undefined ? undefined : usedBrowserSessions.get(session) };
   }
   /** Tried until no turn holds the browser and no call runs in it, or for 30 s: the stopped turn may still be settling. */

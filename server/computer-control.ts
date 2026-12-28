@@ -32,7 +32,7 @@ const LEASE_GRACE_MS = 60_000;
 interface Entry {
   heldSinceMs: number | null;
   /** Open pleas, oldest first; the newest whose card still waits is the one shown. */
-  pleas: Array<{ reason: string; ref: ComputerHelpRef }>;
+  pleas: Array<{ reason: string; ref: ComputerHelpRef; sinceMs: number }>;
   /** Opaque workspace lease. It is deliberately absent from every snapshot. */
   controlLeaseId: string | null;
   expiry?: ReturnType<typeof setTimeout>;
@@ -144,12 +144,19 @@ export class ComputerControl {
     return entry ? this.waiting(entry).map((plea) => plea.ref) : [];
   }
 
+  /** Pleas on any key, asked no longer ago than `withinMs`, whose cards wait for the person in a Desk's own browser. */
+  browserPleas(withinMs: number): ComputerHelpRef[] {
+    const from = this.now() - withinMs;
+    return [...this.entries.values()].flatMap((entry) =>
+      entry.pleas.filter((plea) => plea.ref.place === "browser" && plea.sinceMs >= from && this.waits(plea.ref)).map((plea) => plea.ref));
+  }
+
   /** Never grants anything by itself; the same card asking again replaces its own plea. */
   requestHelp(botId: string, reason: unknown, ref: ComputerHelpRef): ControlSnapshot {
     const text = typeof reason === "string" ? reason.trim().slice(0, MAX_REASON_CHARS) : "";
     const entry = this.entries.get(botId) ?? { heldSinceMs: null, pleas: [], controlLeaseId: null };
     entry.pleas = [...entry.pleas.filter((plea) => plea.ref.messageId !== ref.messageId),
-      { reason: text || `sign in to ${ref.site}`, ref }];
+      { reason: text || `sign in to ${ref.site}`, ref, sinceMs: this.now() }];
     this.entries.set(botId, entry);
     return this.changed(botId);
   }

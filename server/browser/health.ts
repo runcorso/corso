@@ -59,7 +59,7 @@ export function pageHealthLine(report: HealthReport, { pageUrl, loaderId, shown 
   const parts = [healthLine(delta, [], "after", 0, pageHost)];
   const checks = report.humanChecks.filter((check) => shown.once(visit, `h\u0000${check.kind}`));
   if (checks.length) {
-    parts.push(`The page shows a human check (${checks.map((check) => check.kind).join(", ")}). Call request_sign_in so the person can solve it; do not try to solve it yourself.`);
+    parts.push(`The page shows a human check (${checks.map((check) => check.kind).join(", ")}). Call request_sign_in so the person can solve it; do not try to solve it yourself. Leave this page open and do not reload it: a form you began stays filled in while they do.`);
   }
   const text = parts.filter((part): part is string => Boolean(part)).join(" ");
   return text || null;

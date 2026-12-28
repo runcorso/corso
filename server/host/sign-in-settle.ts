@@ -1,6 +1,6 @@
 import { userError } from "../user-errors.ts";
 import { savedLoginResumePrompt } from "../../shared/logins.ts";
-import { signInOutcome, signInResumePrompt, signInWaits } from "../../shared/sign-in-request.ts";
+import { KEEP_OPEN_PAGE, signInOutcome, signInResumePrompt, signInWaits } from "../../shared/sign-in-request.ts";
 import type { ComputerHelpRef } from "../../shared/wire.ts";
 import type { HandoffView } from "../coordinator.ts";
 import type { BotRecord, Message, Store } from "../store.ts";
@@ -30,7 +30,7 @@ export type SignInSettled = { status: number; body: Record<string, unknown> };
 
 /** The line that resumes work handed on when the person answered its sign-in in the chat instead of pressing Done. */
 export function signInChatPrompt(site: string, line: string): string {
-  return `Corso sign-in update: instead of pressing Done on the sign-in to ${site}, the person wrote in the chat: ${JSON.stringify(line.slice(0, 400))}. Check you are signed in, then continue the task that paused for it. Never ask them for a password or a one-time code in chat.`;
+  return `Corso sign-in update: instead of pressing Done on the sign-in to ${site}, the person wrote in the chat: ${JSON.stringify(line.slice(0, 400))}. Check you are signed in, then continue the task that paused for it. ${KEEP_OPEN_PAGE} Never ask them for a password or a one-time code in chat.`;
 }
 
 export function createSignInSettle(deps: SignInSettleDeps) {

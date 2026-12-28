@@ -156,6 +156,12 @@ describe("which browser a bot waiting for a slot may close", () => {
     expect(spareForRoom(idle(600_000, false), { holds: true, idleMs: 180_000 })).toBeNull();
   });
 
+  it("one whose sign-in card waits for the person after every other, the longest unused first", () => {
+    const awaited = (idleMs: number) => spareForRoom(idle(idleMs), { holds: false, idleMs: 180_000, awaitsPerson: true })!;
+    expect(awaited(600_000)).toBeLessThan(spareForRoom(idle(0), { holds: false, idleMs: 180_000 })!);
+    expect(awaited(600_000)).toBeGreaterThan(awaited(1_000));
+  });
+
   it("none a call, a person or a view has", () => {
     expect(spareForRoom(null, { holds: false, idleMs: 180_000 })).toBeNull();
   });

@@ -45,10 +45,10 @@ afterEach(async () => { await Promise.all(hosts.splice(0).map((host) => host.bro
 
 const turn = { threadId: "thread-1", generation: "gen-1" };
 
-function setup(engine: "chrome" | "agent-browser" | undefined, { cloudHome = false, server = false, hosted = false, device, lendRefusal, holder, audienceOf, bots: botIds = ["scout"], browserBox, lentChrome, turnResources, browsersAtOnce }: {
+function setup(engine: "chrome" | "agent-browser" | undefined, { cloudHome = false, server = false, hosted = false, device, lendRefusal, holder, audienceOf, bots: botIds = ["scout"], browserBox, lentChrome, turnResources, browsersAtOnce, browserPleas }: {
   cloudHome?: boolean; server?: boolean; hosted?: boolean; device?: BrowserHostDeps["device"]; lendRefusal?: BrowserHostDeps["lendRefusal"]; holder?: (resource: string) => TurnOwner | undefined;
   audienceOf?: BrowserHostDeps["audienceOf"]; bots?: string[]; browserBox?: BrowserHostDeps["browserBox"];
-  lentChrome?: BrowserHostDeps["lentChrome"]; turnResources?: BrowserHostDeps["turnResources"]; browsersAtOnce?: BrowserHostDeps["browsersAtOnce"];
+  lentChrome?: BrowserHostDeps["lentChrome"]; turnResources?: BrowserHostDeps["turnResources"]; browsersAtOnce?: BrowserHostDeps["browsersAtOnce"]; browserPleas?: BrowserHostDeps["browserPleas"];
 } = {}) {
   const cfg = {
     features: { browser: true },
@@ -76,6 +76,7 @@ function setup(engine: "chrome" | "agent-browser" | undefined, { cloudHome = fal
     browserBox,
     lentChrome,
     browsersAtOnce,
+    browserPleas,
   });
   hosts.push(host);
   return { cfg, host, minted, bots };
@@ -677,6 +678,25 @@ describe("a running turn's agent-browser browser", () => {
       vi.mocked(closeBrowserSession).mockClear();
       await host.browserSweep.closeAll();
     }
+  });
+
+  it("stays open after the turn while its sign-in card waits for the person, and closes in the sweep after that", async () => {
+    let pleas = [{ botId: "scout", threadId: turn.threadId }];
+    const asked: number[] = [];
+    ready();
+    daemons(["bot-scout"]);
+    const { host } = setup(undefined, { cloudHome: true, turnResources: holding([]), browserPleas: (withinMs) => { asked.push(withinMs); return pleas; } });
+    host.usedBrowserSessions.set("bot-scout", keepsSignIns);
+    expect(await host.browserRuntime.closeIfIdle("bot-scout", HOUR * 1_000, keepsSignIns)).toBe(false);
+    anHourLater();
+    host.browserSweep.start();
+    await vi.waitFor(() => expect(asked).toContain(4 * HOUR));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(closedSessions()).toEqual([]);
+    pleas = [];
+    host.browserSweep.start();
+    await vi.waitFor(() => expect(closedSessions()).toEqual(["bot-scout"]));
+    await host.browserSweep.closeAll();
   });
 
   it("is closed for a bot waiting on a full limit only once it sat unused for the idle time and keeps its sign-ins", async () => {
