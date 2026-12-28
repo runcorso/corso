@@ -9,6 +9,8 @@ the chat it reports to (the bot's main chat unless the routine chose another):
 - **Nothing**, when its last line is `NOTHING NEW`: no message, no unread dot,
   no notification. The trigger card, Automations and Today say "Nothing new"
   or leave it out.
+  Deal Desk's morning deal check and Inbox Desk's morning brief end this way on
+  a day with nothing for the person; asked in the chat, they answer in words.
 - **A question**: a last line `NEEDS INPUT: …` becomes the question in that
   message, marked "needs you" and notified as a question. The person answers in
   that chat by typing or with Reply, and the chat's session has the report as
