@@ -71,10 +71,13 @@ export function signInOutcome(state: { done?: unknown; cancelled?: unknown }): "
   return null;
 }
 
+/** Told to a bot whose person just used its browser: reopening the page would lose a form it had begun. */
+export const KEEP_OPEN_PAGE = "Start from the page as it is now: take a fresh look at it before opening or reloading anything, since that empties a form you had begun.";
+
 /** The line that resumes the bot, through the same continuation the
  * credential card uses. */
 export function signInResumePrompt(site: string, outcome: "done" | "cancelled"): string {
   return outcome === "done"
-    ? `Corso sign-in update: the person finished signing in to ${site}. Check you are signed in, then continue the task that paused for it. Never ask them for a password or a one-time code in chat.`
+    ? `Corso sign-in update: the person finished signing in to ${site}. Check you are signed in, then continue the task that paused for it. ${KEEP_OPEN_PAGE} Never ask them for a password or a one-time code in chat.`
     : `Corso sign-in update: the person declined to sign in to ${site}. Continue without it if you can, or briefly explain what you could not do. Never ask them for a password or a one-time code in chat.`;
 }

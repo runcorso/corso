@@ -48,6 +48,8 @@ export interface ChromeEngineOptions {
   egressPort(key: string): Promise<number>;
   idleMs(): number;
   held?(session: string): boolean;
+  /** An open sign-in card waits for the person in this session's browser. */
+  awaitsPerson?(session: string): boolean;
   egressNotice(key: string): string | null;
   language?(): string | undefined;
   log?: (line: string) => void;
@@ -99,6 +101,7 @@ export class ChromeEngine {
       maxRunning,
       idleMs: options.idleMs,
       held: options.held,
+      awaitsPerson: options.awaitsPerson,
       egressNotice: options.egressNotice,
       ...(options.log ? { log: options.log } : {}),
     });

@@ -453,6 +453,35 @@ describe("browsers on one computer", () => {
     await viewer.close();
   });
 
+  it("keeps a half-filled form open while a sign-in card waits for the person, however long it sat unused, and closes it once the card is settled", async () => {
+    let waiting = true;
+    const { service, call, text, backend } = setup({ awaitsPerson: (session) => waiting && session === "bot-a" });
+    await call("agent_browser_open", { url: "https://example.com/form" });
+    await call("agent_browser_fill", { ref: "e1", text: "Ada" });
+    await sleep(5);
+    expect(await service.closeIdle(1)).toEqual([]);
+    expect(text(await call("agent_browser_snapshot"))).toContain("Ada");
+    expect(backend.chromes).toHaveLength(1);
+    waiting = false;
+    await sleep(5);
+    expect(await service.closeIdle(1)).toEqual(["bot:a"]);
+  });
+
+  it("makes room with any other idle browser before one whose sign-in card waits, and with that one rather than refuse", async () => {
+    const { service, call } = setup({ maxRunning: 2, capacityWaitMs: 100, awaitsPerson: (session) => session === "bot-a" });
+    const at = (session: string) => ({ session, key: `bot:${session.slice(4)}` });
+    const running = () => service.profiles().filter((profile) => profile.run).map((profile) => profile.session).sort();
+    await call("agent_browser_open", { url: "https://example.com/form" });
+    await sleep(5);
+    await call("agent_browser_open", { url: "https://example.com/b" }, at("bot-b"));
+    await call("agent_browser_open", { url: "https://example.com/c" }, at("bot-c"));
+    expect(running()).toEqual(["bot-a", "bot-c"]);
+    const viewer = await service.attachViewer(at("bot-c"), { owner: "local-owner", canOperate: true, maxWidth: 2560, maxHeight: 1600 }, () => {});
+    expect((await call("agent_browser_open", { url: "https://example.com/b" }, at("bot-b"))).isError).toBeUndefined();
+    expect(running()).toEqual(["bot-b", "bot-c"]);
+    await viewer.close();
+  });
+
   it("makes room by closing the least recently used idle browser, and waits, then refuses, when none is idle", async () => {
     const { service, call, backend } = setup({ maxRunning: 1, capacityWaitMs: 100 });
     const other = { session: "bot-b", key: "bot:b" };

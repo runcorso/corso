@@ -53,6 +53,9 @@ export interface BrowserServiceOptions {
   idleMs(): number;
   /** A running turn holds this session between browser calls too. */
   held?(session: string): boolean;
+  /** An open sign-in card waits for the person in this browser: it never closes for sitting unused, since a half-filled
+   * form would go with it, and makes room for another only when no other browser can. */
+  awaitsPerson?(session: string): boolean;
   scrub?: (text: string) => string;
   /** What the egress gate of this profile's browser refused since it was last asked, as one line. */
   egressNotice?: (key: string) => string | null;
@@ -354,7 +357,8 @@ export class BrowserService {
       this.#stillWanted(profile, epoch);
       const others = this.profiles().filter((other) => other !== profile && (other.run || other.starting));
       if (others.length < this.#options.maxRunning) return;
-      const candidate = others.filter((other) => other.hub.size === 0 && this.#unused(other, 0)).sort((a, b) => a.lastUsed - b.lastUsed)[0];
+      const awaits = (other: ProfileState) => Number(this.#options.awaitsPerson?.(other.session) ?? false);
+      const candidate = others.filter((other) => other.hub.size === 0 && this.#unused(other, 0)).sort((a, b) => awaits(a) - awaits(b) || a.lastUsed - b.lastUsed)[0];
       if (candidate) {
         await this.#stop(candidate, { kind: "idle", pages: [] });
         continue;
@@ -381,7 +385,7 @@ export class BrowserService {
   async closeIdle(idleMs = this.#options.idleMs()): Promise<string[]> {
     const closed: string[] = [];
     for (const profile of this.profiles()) {
-      if (!(idleMs > 0) || !this.#unused(profile, idleMs)) continue;
+      if (!(idleMs > 0) || !this.#unused(profile, idleMs) || this.#options.awaitsPerson?.(profile.session)) continue;
       await this.#stop(profile, { kind: "idle", pages: [] });
       closed.push(profile.key);
     }

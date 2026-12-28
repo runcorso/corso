@@ -279,6 +279,23 @@ describe("computer control", () => {
     expect(changes.map((change) => change.botId).sort()).toEqual(["a", "desk", "held"]);
   });
 
+  it("names the browsers a card still waits in, until the card is settled, stops waiting or was asked too long ago", () => {
+    let now = 1_000;
+    let waits = true;
+    const control = new ComputerControl(() => {}, () => now, () => waits);
+    const plea = (messageId: string, place: "browser" | "vm") => ({ botId: "a", threadId: "t1", messageId, site: "example.com", place });
+    control.requestHelp("a", "sign in", plea("m-1", "browser"));
+    control.requestHelp("desk", "sign in", plea("m-2", "vm"));
+    now += 500;
+    expect(control.browserPleas(500).map((ref) => ref.messageId)).toEqual(["m-1"]);
+    expect(control.browserPleas(499)).toEqual([]);
+    waits = false;
+    expect(control.browserPleas(500)).toEqual([]);
+    waits = true;
+    control.settleHelp("m-1");
+    expect(control.browserPleas(500)).toEqual([]);
+  });
+
   it("recheck tells every key with a plea from those conversations, and names the bots that asked", () => {
     const { control, changes } = tracked();
     const plea = (botId: string, threadId: string, messageId: string) => ({ botId, threadId, messageId, site: "example.com", place: "vm" as const });

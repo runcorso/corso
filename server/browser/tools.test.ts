@@ -98,6 +98,7 @@ describe("what a page reported", () => {
     expect(line).not.toContain("ads.other");
     expect(line).toContain("Access to fetch blocked by CORS policy");
     expect(line).toContain("human check (Cloudflare Turnstile)");
+    expect(line).toContain("do not reload it");
     expect(pageHealthLine(report, { pageUrl: "https://shop.example/cart", loaderId: "L1", shown })).toBeNull();
     expect(pageHealthLine(report, { pageUrl: "https://shop.example/cart", loaderId: "L2", shown })).not.toBeNull();
   });
