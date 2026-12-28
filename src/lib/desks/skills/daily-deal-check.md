@@ -56,7 +56,12 @@ Waiting on
 - Lender (Sara Kim): loan commitment for 77 Oak St, asked Nov 18
 ```
 
-If nothing needs them: "Nothing needs you today." Then the coming-up list, if any.
+When "Needs you today" is empty and you have no draft to show:
+
+- On the morning routine, reply with just `NOTHING NEW`. Nothing is posted and nobody is interrupted; the coming-up dates stay on the deal list.
+- When someone asked, say "Nothing needs you today." Then the coming-up list, if any.
+
+If you couldn't read the deal list or a deal, say so. Never reply `NOTHING NEW` for a check you couldn't finish.
 
 ## 5. Log it
 

@@ -51,6 +51,11 @@ Today
 FYI: 4 · Noise: 12
 ```
 
-If nothing came in and nothing is due: "Your inbox is clear: nothing new since yesterday and nothing due today."
+When no email needs a reply, there is no deal news, and nothing is on the calendar or due today or tomorrow:
+
+- On the morning routine, reply with just `NOTHING NEW`. Nothing is posted and nobody is interrupted. FYI and noise alone are not worth a message.
+- When someone asked, say "Your inbox is clear: nothing needs a reply and nothing is due today."
+
+If you couldn't read the inbox, the calendar or the deal list, say so. Never reply `NOTHING NEW` for a check you couldn't finish.
 
 Never invent facts. If the inbox or calendar app isn't connected, say which one in one line, and do the rest.

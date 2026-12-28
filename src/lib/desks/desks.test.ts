@@ -55,6 +55,16 @@ describe("Corso's five Desks", () => {
     expect(asks.filter((ask) => /\b\d+[A-Z]?\s+[A-Z]|\b(unit|suite)\s+\d/i.test(ask) && !/\d+ (to|days|deals)/i.test(ask))).toEqual([]);
   });
 
+  // server/automation-reports.ts posts and notifies for any reply whose last line is not NOTHING NEW.
+  it("stay silent on a morning routine with nothing for the person, but never after a check that failed", () => {
+    for (const [desk, skill] of [["deal-desk", "daily-deal-check"], ["inbox-desk", "morning-brief"]] as const) {
+      const text = readyBot(desk)!.skills!.find((candidate) => skillName(candidate) === skill)!;
+      expect(text).toMatch(/On the morning routine, reply with just `NOTHING NEW`/);
+      expect(text).toMatch(/When someone asked, say "/);
+      expect(text).toMatch(/Never reply `NOTHING NEW` for a check you couldn't finish/);
+    }
+  });
+
   it("are never called a transaction coordinator", () => {
     for (const bot of DESK_BOTS) expect(`${bot.name} ${bot.title} ${bot.description}`).not.toMatch(/transaction coordinator/i);
   });
