@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { failoverLine, LimitFailovers, limitBackupAllowed, type LimitFailover } from "./limit-failover.ts";
+import { allowedAfterRefusals, failoverLine, LimitFailovers, limitBackupAllowed, type LimitFailover } from "./limit-failover.ts";
 
 const claude = { instanceId: "claude", driverKind: "claudeAgent" };
 const NOW = Date.parse("2026-10-19T10:00:00Z");
@@ -21,6 +21,27 @@ describe("limitBackupAllowed", () => {
     expect(limitBackupAllowed(claude, { instanceId: "claude-api", driverKind: "claudeAgent" }, { environment: { ANTHROPIC_API_KEY: "sk-test" } })).toBe(true);
     expect(limitBackupAllowed(claude, { instanceId: "claude-api", driverKind: "claudeAgent" }, { access: "api" })).toBe(true);
     expect(limitBackupAllowed(claude, { instanceId: "claude-api", driverKind: "claudeAgent" }, { environment: { ANTHROPIC_API_KEY: " " } })).toBe(false);
+  });
+});
+
+describe("allowedAfterRefusals", () => {
+  const codex = { instanceId: "codex", driverKind: "codex" };
+  const otherClaude = { instanceId: "claude-work", driverKind: "claudeAgent" };
+
+  it("still never rotates to another sign-in of a limited plan after a different backup refuses", () => {
+    const refusals = [{ ...claude, scope: "engine" as const }, { ...codex, scope: "signed-out" as const }];
+    expect(allowedAfterRefusals(refusals, otherClaude, {})).toBe(false);
+    expect(allowedAfterRefusals(refusals, otherClaude, { access: "api" })).toBe(true);
+    expect(allowedAfterRefusals(refusals, claude)).toBe(false);
+    expect(allowedAfterRefusals(refusals, codex)).toBe(false);
+    expect(allowedAfterRefusals(refusals, { instanceId: "gemini", driverKind: "geminiAgent" })).toBe(true);
+  });
+
+  it("lets the same engine take over with another model only for one model's own limit", () => {
+    expect(allowedAfterRefusals([{ ...claude, scope: "model" }], claude)).toBe(true);
+    expect(allowedAfterRefusals([{ ...claude, scope: "engine" }], claude)).toBe(false);
+    expect(allowedAfterRefusals([{ ...claude, scope: "signed-out" }], otherClaude)).toBe(true);
+    expect(allowedAfterRefusals([], claude)).toBe(true);
   });
 });
 
@@ -61,6 +82,18 @@ describe("LimitFailovers", () => {
     expect(f.notes).toEqual(["Claude's limit has reset, so this conversation is back on Claude."]);
     expect(f.failovers.restore("scout", "t")).toBe(false);
     expect(f.notes).toHaveLength(1);
+  });
+
+  it("goes back to the original engine when its backup could not start and a third one took over", () => {
+    const f = fixture(), third = { instanceId: "gemini", model: "pro" };
+    f.failovers.record({ botId: "scout", threadId: "t", from, to, resetsAt: NOW + HOUR, at: NOW });
+    f.failovers.retarget("t", { ...to, model: "another" }, third);
+    expect(f.failovers.list()[0]!.to).toEqual(to);
+    f.failovers.retarget("t", to, third);
+    f.state.current = third;
+    f.at(NOW + HOUR + 1);
+    expect(new LimitFailovers(f.deps).restore("scout", "t")).toBe(true);
+    expect(f.switched).toEqual([expect.objectContaining({ from, to: third })]);
   });
 
   it("stays on the backup while the engine is still known to refuse, or the switch is not allowed now", () => {

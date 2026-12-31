@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recoveryCapabilityError, startupBackups } from "./automatic-recovery.ts";
+import { recoveryCapabilityError, startupBackups, untriedBackups } from "./automatic-recovery.ts";
 
 describe("automatic recovery capabilities", () => {
   const engine = { driverKind: "qwenAgent", capabilities: {
@@ -40,5 +40,21 @@ describe("startup backups", () => {
     expect(startupBackups({}, { enabled: false, backup: app })).toEqual([]);
     expect(startupBackups({}, { enabled: false })).toEqual([]);
     expect(startupBackups({})).toEqual([]);
+  });
+});
+
+describe("backups left to try", () => {
+  const first = { instanceId: "provider-a", model: "shared" };
+  const second = { instanceId: "provider-b", model: "shared" };
+  const third = { instanceId: "provider-b", model: "other" };
+
+  it("keeps the order, and tells apart two providers of one model and two models of one provider", () => {
+    expect(untriedBackups([first, second, third], first)).toEqual([second, third]);
+  });
+
+  it("skips what was tried even when the list has shrunk or changed order since", () => {
+    expect(untriedBackups([second], first)).toEqual([second]);
+    expect(untriedBackups([third, first, second], second, [first])).toEqual([third]);
+    expect(untriedBackups([third, first, second], third, [first, second])).toEqual([]);
   });
 });
