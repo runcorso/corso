@@ -1,5 +1,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Server, type ServerResponse } from "node:http";
+import { createServer as createTcpServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -220,4 +221,68 @@ it("signs out immediately and keeps a later sign-in when revocation completes", 
   reply(revocation, 200, {});
   await signingOut;
   expect(await manager.accessToken("docs", resource)).toBe("replacement-access");
+});
+
+/** A host that takes the connection and never finishes opening it, as a stalled network does: no request can leave. */
+async function stalledHost() {
+  const sockets: Socket[] = [];
+  const host = createTcpServer((socket) => { sockets.push(socket.on("error", () => {})); });
+  await new Promise<void>((resolve) => host.listen(0, "127.0.0.1", resolve));
+  return {
+    sockets, tokenEndpoint: `https://127.0.0.1:${(host.address() as { port: number }).port}/token`,
+    close: async () => { for (const socket of sockets) socket.destroy(); await new Promise<void>((resolve) => host.close(() => resolve())); },
+  };
+}
+
+it("keeps the sign-in when a refresh times out while still connecting, and makes later messages wait only briefly", async () => {
+  const host = await stalledHost();
+  try {
+    manager.adopt("docs", resource, { ...record("old"), tokenEndpoint: host.tokenEndpoint }, () => true);
+    expect(await manager.accessToken("docs", resource)).toBeNull();
+    expect(events).toEqual(["unreachable"]);
+    expect(manager.authState("docs", resource)).toBe("signed-in");
+
+    const started = Date.now();
+    expect(await manager.accessToken("docs", resource)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(manager.authState("docs", resource)).toBe("signed-in");
+  } finally {
+    await host.close();
+  }
+}, 40_000);
+
+it("waits for a refresh that has left, also after one that could not connect", async () => {
+  const address = new URL(endpoint);
+  server.closeAllConnections();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  expect(await manager.accessToken("docs", resource)).toBeNull();
+  await new Promise<void>((resolve) => server.listen(Number(address.port), "127.0.0.1", resolve));
+  const pending = manager.accessToken("docs", resource);
+  const request = await nextRequest();
+  await new Promise((resolve) => setTimeout(resolve, 1_500));
+  reply(request, 200, { access_token: "slow-access", refresh_token: "slow-refresh", expires_in: 3600 });
+  expect(await pending).toBe("slow-access");
+});
+
+it("keeps the sign-in when the server quits while a refresh is still connecting", async () => {
+  const host = await stalledHost();
+  try {
+    manager.adopt("docs", resource, { ...record("old"), tokenEndpoint: host.tokenEndpoint }, () => true);
+    const pending = manager.accessToken("docs", resource);
+    await expect.poll(() => host.sockets.length).toBe(1);
+    manager.dispose();
+    await pending;
+    const restarted = new McpOAuthManager({ file: join(directory, "oauth.json") });
+    try {
+      const again = restarted.accessToken("docs", resource);
+      await expect.poll(() => host.sockets.length).toBe(2);
+      expect(restarted.authState("docs", resource)).toBe("signed-in");
+      restarted.dispose();
+      await again;
+    } finally {
+      restarted.dispose();
+    }
+  } finally {
+    await host.close();
+  }
 });
