@@ -1,6 +1,7 @@
 import { createElement, type Dispatch } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
+import { failedComposerSends, rememberFailedComposerSend } from "@/lib/drafts";
 import { initialState, StoreProvider, useStore, type Action } from "./store";
 
 const SEND = "/api/bots/bot/messages";
@@ -27,13 +28,16 @@ it("asks again with the same sendId when a send's answer is lost, and never give
     return response({ threadId: "thread", message: { id: "m1", role: "user", kind: "text", text: "say ok6", at: 1, sendId: "send-0123456789abcdef" } }, 202);
   });
   const onError = vi.fn();
+  rememberFailedComposerSend("bot:bot:thread", { sendId: "send-0123456789abcdef", text: "say ok6", requestText: "say ok6", threadId: "thread" });
   mount(requests)(onError);
   await flush();
+  expect(failedComposerSends("bot:bot:thread"), "not confirmed yet").toHaveLength(1);
   await vi.advanceTimersByTimeAsync(5_000);
   await flush();
   expect(bodies).toHaveLength(2);
   expect(JSON.parse(bodies[1]!).sendId).toBe(JSON.parse(bodies[0]!).sendId);
   expect(onError).not.toHaveBeenCalled();
+  expect(failedComposerSends("bot:bot:thread"), "the server has it").toEqual([]);
 });
 
 it("still gives the draft back when the server refuses the send", async () => {

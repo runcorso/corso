@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react";
+import type { PointedElement } from "../../shared/app-frame/point.js";
 import type { FollowUp } from "../../shared/follow-up.js";
 import { isAttachment, type Attachment } from "./composer-attachments.js";
 
@@ -6,6 +7,9 @@ const KEY = "omb-drafts";
 const ATTACHMENTS_KEY = "omb-draft-attachments";
 const SEND_IDS_KEY = "omb-draft-send-ids";
 const CHANNEL_MODES_KEY = "omb-draft-channel-modes";
+const UNSENT_KEY = "omb-unsent-sends";
+// The browser gives one origin about 5 MB for everything it stores, composer drafts included.
+const UNSENT_MAX_CHARS = 1_000_000;
 // Outside React, so a late failure from an unmounted composer cannot overwrite a newer draft.
 const draftRevisions = new Map<string, number>();
 const replyDrafts = new Map<string, string>();
@@ -27,6 +31,8 @@ export interface FailedComposerSend {
   /** Bot ids picked from the @ list. */
   mentions?: string[];
   followUp?: FollowUp;
+  /** What the person pointed at. Set only on a send found after a relaunch: otherwise the chips are back in the composer. */
+  pointed?: PointedElement[];
 }
 type FailedComposerSendInput = Omit<FailedComposerSend, "id">;
 export interface ComposerSendSnapshot extends FailedComposerSendInput {
@@ -411,12 +417,77 @@ export function failedComposerSends(id: string): FailedComposerSend[] {
   return failedSends.get(id) ?? [];
 }
 
+/** A send the server has not confirmed, kept where a reload or a relaunch finds it. */
+type UnsentSend = FailedComposerSendInput & { draftId: string; sender: string | null };
+
+/** Who this page sends as; null until the server has said who is signed in. */
+let sender: string | null = null;
+const heldBeforeSender = new Set<string>();
+
+/** Security: a browser profile can be shared, so a saved message is offered only to the person who sent it, on the
+ * server it was sent to. Anyone else's stays saved, unseen. Called once per page (src/lib/unsent-sender.ts). */
+export function showUnsentSendsOf(who: string): void {
+  if (sender !== null) return;
+  sender = who;
+  const stored = storedUnsentSends();
+  for (const { draftId, sender: from, ...send } of stored) {
+    if (from !== who) continue;
+    failedSends.set(draftId, [...failedComposerSends(draftId), { ...send, id: send.sendId }]);
+    publishFailedSends(draftId);
+  }
+  if (heldBeforeSender.size) storeUnsentSends(stored.map((send) => heldBeforeSender.has(send.sendId) ? { ...send, sender: who } : send));
+}
+
+function storedUnsentSends(): UnsentSend[] {
+  try {
+    const stored: unknown = JSON.parse(getStore()?.getItem(UNSENT_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((send): send is UnsentSend =>
+      [send?.draftId, send?.sendId, send?.threadId, send?.text, send?.requestText].every((field) => typeof field === "string")) : [];
+  } catch {
+    return [];
+  }
+}
+
+function storeUnsentSends(sends: UnsentSend[]): void {
+  const kept = [...sends];
+  while (kept.length > 1 && JSON.stringify(kept).length > UNSENT_MAX_CHARS) kept.shift();
+  try {
+    getStore()?.setItem(UNSENT_KEY, JSON.stringify(kept));
+  } catch {
+  }
+}
+
+function dropUnsentSend(sendId: string): void {
+  const sends = storedUnsentSends();
+  const kept = sends.filter((send) => send.sendId !== sendId);
+  if (kept.length < sends.length) storeUnsentSends(kept);
+}
+
+/** Keeps a send until `confirmSend`: a page that closes first shows it again beside its draft, with a Retry that
+ * carries the same send identity, which the server never delivers twice. */
+export function holdUnsentSend(draftId: string, sent: FailedComposerSendInput): void {
+  if (sender === null) heldBeforeSender.add(sent.sendId);
+  storeUnsentSends([...storedUnsentSends().filter((send) => send.sendId !== sent.sendId), {
+    draftId, sender, sendId: sent.sendId, text: sent.text, requestText: sent.requestText, replyToId: sent.replyToId,
+    threadId: sent.threadId, channelMode: sent.channelMode, mentions: sent.mentions, followUp: sent.followUp, pointed: sent.pointed,
+  }]);
+}
+
+/** The server has this send: nothing offers to send it again. */
+export function confirmSend(sendId: string): void {
+  dropUnsentSend(sendId);
+  for (const [draftId, sends] of failedSends) {
+    for (const failed of sends) if (failed.sendId === sendId) forgetFailedComposerSend(draftId, failed.id);
+  }
+}
+
 export function rememberFailedComposerSend(
   id: string,
   input: FailedComposerSendInput,
 ): FailedComposerSend {
   const failed = { ...input, id: `${Date.now().toString(36)}-${++failedSendSequence}` };
   failedSends.set(id, [...failedComposerSends(id), failed]);
+  holdUnsentSend(id, input);
   publishFailedSends(id);
   return failed;
 }
@@ -445,11 +516,16 @@ export function recoverFailedComposerSend(sent: ComposerSendSnapshot): "restored
   const retry = { sendId: sent.sendId, requestText: sent.requestText };
   restoredSends.set(sent.draftId, retry);
   setStoredSendId(getStore(), sent.draftId, retry);
+  saveDrafts();
+  dropUnsentSend(sent.sendId);
   return "restored";
 }
 
 export function forgetFailedComposerSend(id: string, failedId: string): void {
-  const remaining = failedComposerSends(id).filter((failed) => failed.id !== failedId);
+  const sends = failedComposerSends(id);
+  const forgotten = sends.find((failed) => failed.id === failedId);
+  if (forgotten) dropUnsentSend(forgotten.sendId);
+  const remaining = sends.filter((failed) => failed.id !== failedId);
   if (remaining.length > 0) failedSends.set(id, remaining);
   else failedSends.delete(id);
   publishFailedSends(id);

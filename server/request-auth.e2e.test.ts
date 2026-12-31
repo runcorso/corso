@@ -58,6 +58,10 @@ describe("a browser on a self-hosted server's own machine", () => {
       const signedIn = await raw(url, "/api/bots", { ...fromPage(url), cookie });
       expect(signedIn.status).toBe(200);
       expect(JSON.parse(signedIn.body).bots).toHaveLength(1);
+      // The page keeps an unsent message for this person alone (src/lib/unsent-sender.ts), so the server names them, never by session id.
+      const session = JSON.parse((await raw(url, "/api/auth/session", { ...fromPage(url), cookie })).body) as { id: string; person?: string };
+      expect(session.person).toMatch(/^p_/);
+      expect(session.person).not.toContain(session.id);
       // The cookie is for this page only: another page on this machine still gets nothing.
       expect((await raw(url, "/api/bots", { ...otherPage, cookie })).status).toBe(403);
     } finally {

@@ -175,6 +175,8 @@ export interface SignedInSessionResponse {
   expiresAt: number;
   via: "bearer" | "cookie" | "ticket";
   environmentId: string;
+  /** Who is signed in, the same each time they sign in to this server. Absent: a server from before 1.0.4. */
+  person?: string;
   email?: string;
   owner?: string;
   hosted?: true;

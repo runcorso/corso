@@ -19,6 +19,7 @@ import { HomeScreen, SignedOutAtHome } from "./components/HomeScreen";
 import { PageBoundary } from "./components/PageBoundary";
 import { endedBeforeReload, forgetEndedSession } from "./lib/session-ended";
 import { signInGateShown } from "./lib/sign-in-gate";
+import { followUnsentSender } from "./lib/unsent-sender";
 import { startDesktopLaunchMarks } from "./lib/launch-marks";
 import { watchPageCrashes } from "./lib/page-crash";
 import "./styles.css";
@@ -78,6 +79,7 @@ async function chooseRoot(): Promise<React.ReactNode> {
     const { DesktopViewer } = await import("./components/DesktopViewer");
     return <DesktopViewer />;
   }
+  followUnsentSender(session);
   const { default: App } = await (appPage ?? loadApp());
   void loadTheme();
   return <App />;

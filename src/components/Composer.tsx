@@ -21,6 +21,7 @@ import {
   appendDraftAttachments,
   changeDraftAttachmentPending,
   forgetFailedComposerSend,
+  holdUnsentSend,
   markDraftEdited,
   prependComposerDraft,
   recoverFailedComposerSend,
@@ -30,10 +31,9 @@ import {
   useComposerDraft,
   useComposerChannelMode,
   useDraftAttachmentPending,
-  useFailedComposerSends,
   type ComposerSendSnapshot,
   type FailedComposerSend,
-} from "@/lib/drafts";
+} from "@/lib/drafts"; import { useUnsentSends } from "@/lib/unsent-sender";
 import { DEVS_CHOICE, MentionMenu, teammateChoices, type MentionChoice } from "./MentionMenu"; import { useTeammates } from "@/state/team-people"; import { hiddenFromSidebar, useViewerEmail } from "@/lib/default-bot"; import { useMayAct } from "./SharedQueueLine";
 import { SlashCommandMenu } from "./SlashCommandMenu";
 import { MentionTextarea } from "./MentionTextarea";
@@ -175,7 +175,7 @@ export function Composer({
     !group && bot && !state.config?.team ? `bot:${bot.id}` : undefined,
   );
   const attachmentPending = useDraftAttachmentPending(draftId);
-  const failedSends = useFailedComposerSends(draftId); const picks = mentionPicksFor(draftId);
+  const failedSends = useUnsentSends(draftId, group?.messages ?? bot?.messages); const picks = mentionPicksFor(draftId);
   const [channelMode, setChannelMode] = useComposerChannelMode(draftId);
   const editText = useCallback(
     (next: string) => {
@@ -527,19 +527,19 @@ export function Composer({
       dispatch({ type: "error", message: t("composer.error.noImages") });
       return;
     }
-    forgetFailedComposerSend(draftId, failed.id);
+    forgetFailedComposerSend(draftId, failed.id); holdUnsentSend(draftId, failed);
     const retry = {
       sendId: failed.sendId,
       text: failed.requestText,
       replyToId: failed.replyToId,
-      threadId: failed.threadId, mentions: failed.mentions,
+      threadId: failed.threadId, mentions: failed.mentions, ...(failed.pointed?.length ? { pointed: failed.pointed } : {}),
       onError: () => {
         rememberFailedComposerSend(draftId, {
           sendId: failed.sendId,
           text: failed.text,
           requestText: failed.requestText,
           replyToId: failed.replyToId,
-          threadId: failed.threadId, mentions: failed.mentions,
+          threadId: failed.threadId, mentions: failed.mentions, pointed: failed.pointed,
           channelMode: failed.channelMode,
           followUp: failed.followUp,
         });
@@ -579,7 +579,7 @@ export function Composer({
       channelMode: effectiveChannelMode, mentions: picks.ids(body), followUp,
     };
     if (group) {
-      const points = effectiveChannelMode === "goal" ? null : takePointedChips(threadId);
+      const points = effectiveChannelMode === "goal" ? null : takePointedChips(threadId); holdUnsentSend(draftId, { ...sentDraft, pointed: points?.pointed });
       dispatch({
         type: "sendGroup",
         groupId: group.id,
@@ -593,7 +593,7 @@ export function Composer({
       });
       roomMessageSent(effectiveChannelMode, busy);
     } else if (bot) {
-      const points = effectiveChannelMode === "goal" ? null : takePointedChips(threadId);
+      const points = effectiveChannelMode === "goal" ? null : takePointedChips(threadId); holdUnsentSend(draftId, { ...sentDraft, pointed: points?.pointed });
       const page = effectiveChannelMode === "goal" ? undefined : openPageFor(threadId);
       dispatch({
         type: "send", botId: bot.id, text: body, sendId: sentDraft.sendId, replyToId: replyTo?.id, threadId, dataContext, mode: effectiveChannelMode, mentions: sentDraft.mentions,
