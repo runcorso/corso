@@ -25,3 +25,10 @@ export function recoveryCapabilityError(from: Engine, to: Engine): string | unde
     return "The backup does not support all of this AI's tools and attachments.";
   }
 }
+
+/** The backups left to try, in order. Matched by engine and model, never by position: a backup that refused a sign-in or
+ * hit a limit drops out of the next list, and its place then belongs to another one. */
+export function untriedBackups(backups: Backup[], current: Backup, attempted: Backup[] = []): Backup[] {
+  const tried = [...attempted, current];
+  return backups.filter((candidate) => !tried.some((one) => one.instanceId === candidate.instanceId && one.model === candidate.model));
+}

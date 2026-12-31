@@ -24,6 +24,16 @@ export function limitBackupAllowed(from: Engine, to: Engine, toConfig?: Pick<Ins
   return billsEachUse(toConfig);
 }
 
+/** An engine that refused this message, and why: its usage limit, one model's own limit, or a sign-out. */
+export type StartRefusal = Engine & { scope: "engine" | "model" | "credits" | "signed-out" };
+
+/** Whether `to` may take a message these engines refused, the earlier ones included: a backup that refuses in turn must
+ * not open the way to another sign-in of the plan whose limit came first. */
+export function allowedAfterRefusals(refusals: readonly StartRefusal[], to: Engine, toConfig?: Pick<InstanceConfig, "environment" | "access">): boolean {
+  return refusals.every((from) => to.instanceId === from.instanceId ? from.scope === "model" || from.scope === "credits"
+    : from.scope === "signed-out" || limitBackupAllowed(from, to, toConfig));
+}
+
 /** An engine instance that bills each use (a pay-per-use key, as its access or in its environment) instead of drawing on
  * a plan's limit. */
 export function billsEachUse(config?: Pick<InstanceConfig, "environment" | "access">): boolean {
@@ -113,6 +123,14 @@ export class LimitFailovers {
     // A reset already past when the limit refused names no time: the engine's own hold decides when it goes back.
     const resetsAt = failover.resetsAt !== null && failover.resetsAt > failover.at ? failover.resetsAt : null;
     this.rows = [...this.rows.filter((row) => row.threadId !== failover.threadId), { ...failover, from, resetsAt }].slice(-500);
+    this.save();
+  }
+
+  /** The backup a thread was on could not start and `to` took over: the thread still goes back to its own engine. */
+  retarget(threadId: string, from: ModelSelection, to: ModelSelection): void {
+    const row = this.rows.find((candidate) => candidate.threadId === threadId);
+    if (!row || !sameModelSelection(row.to, from)) return;
+    this.rows = this.rows.map((candidate) => (candidate === row ? { ...row, to } : candidate));
     this.save();
   }
 

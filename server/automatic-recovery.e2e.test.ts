@@ -422,3 +422,39 @@ it.each(["Stop", "new message"])("does not recover a superseded turn after %s", 
     }
   });
 }, 90_000);
+
+it("reaches the second backup when the first is signed out", async () => {
+  await withRecoveryFixture({ enabled: false, backupFails: true, codexBackup: true }, async ({ api, control, backupPrompts, evidence }) => {
+    const healthy = { instanceId: "codex", model: "gpt-fake-default" };
+    const { bot } = await control("new-bot", "--name", "Two backups");
+    const threadId = bot.activeTaskId;
+    await api("PATCH", `/api/bots/${bot.id}`, { modelSelection: primary, fallback: [backup, healthy] });
+    await control("send", "--bot", bot.id, "--task", threadId, "--text", "TWO_BACKUPS_9T");
+    const wait = await control("wait", "--bot", bot.id, "--task", threadId, "--timeout", "30");
+    const { messages } = await api("GET", `/api/threads/${threadId}/messages?limit=100`);
+    evidence.push({ wait, messages });
+    expect(backupPrompts()).toHaveLength(1);
+    expect(wait.status).toBe("settled");
+    expect(messages.filter((message: any) => message.role === "user" && message.text === "TWO_BACKUPS_9T")).toHaveLength(1);
+    expect(messages.filter((message: any) => message.tool?.name?.startsWith("recovery:"))).toHaveLength(2);
+    expect(messages.findLast((message: any) => message.role === "bot" && message.kind === "text"))
+      .toMatchObject({ text: "done from fake codex", turnSucceeded: true });
+  });
+}, 90_000);
+
+it("passes over a backup that can't take the conversation and uses the next one", async () => {
+  await withRecoveryFixture({ enabled: false, codexBackup: true }, async ({ api, control, backupPrompts, evidence }) => {
+    const healthy = { instanceId: "codex", model: "gpt-fake-default" };
+    const { bot } = await control("new-bot", "--name", "Unfit first backup");
+    const threadId = bot.activeTaskId;
+    await api("PATCH", `/api/bots/${bot.id}`, { modelSelection: primary, fallback: [{ ...backup, model: "a-model-since-removed" }, healthy] });
+    await control("send", "--bot", bot.id, "--task", threadId, "--text", "SKIP_UNFIT_BACKUP_3K");
+    const wait = await control("wait", "--bot", bot.id, "--task", threadId, "--timeout", "30");
+    const { messages } = await api("GET", `/api/threads/${threadId}/messages?limit=100`);
+    evidence.push({ wait, messages });
+    expect(wait.status).toBe("settled");
+    expect(backupPrompts()).toHaveLength(0);
+    expect(messages.filter((message: any) => message.tool?.name?.startsWith("recovery:"))).toHaveLength(1);
+    expect(messages.some((message: any) => message.tool?.ok === false)).toBe(false);
+  });
+}, 90_000);
