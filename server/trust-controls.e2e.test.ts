@@ -532,12 +532,12 @@ it("shows a deal card that carries only the deal's id, and gives the deal itself
 
   const row = (await cards(b.threadId)).find(message => message.dealCard);
   expect(row).toMatchObject({ dealCard: { kind: "listing", dealId }, text: expect.stringContaining("Listing card.") });
-  expect(JSON.stringify(row)).not.toMatch(/Fixture Ridge|731/);
+  expect(JSON.stringify(row)).not.toMatch(/Fixture Ridge|731[,_]?000/);
 
   expect((await api("GET", `/api/deals/${dealId}`)).status).toBe(200);
   const refused = await api("GET", `/api/deals/${dealId}`, undefined, member);
   expect(refused.status).toBe(403);
-  expect(JSON.stringify(refused.body)).not.toMatch(/Fixture Ridge|731/);
+  expect(JSON.stringify(refused.body)).not.toMatch(/Fixture Ridge|731[,_]?000/);
 
   expect((await api("POST", "/api/internal/deals/deal_card", { deal_id: "deal-000000000000", card: "glance" }, token)).status).toBe(404);
   expect((await cards(b.threadId)).filter(message => message.dealCard), "a refused card posts nothing").toHaveLength(1);

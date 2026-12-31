@@ -457,14 +457,25 @@ describe("every other setting applies at once with Undo, Full access or not", ()
     expect(fx.botPatches).toEqual([]);
   });
 
-  it("an approval mode change says what it allows and applies at once; Undo restores the earlier mode", async () => {
+  it("lowering an approval mode says what it does and applies at once; Undo restores the earlier mode", async () => {
     const fx = fixture();
     const got = JSON.parse(String((await fx.host.handle({ action: "get", id: "bots.approvalModes" }, fx.turn)).body.text));
     expect(got).toMatchObject({ tier: "safe", value: "Kiwi: Full access; Clive: Ask for approval" });
-    expect((await fx.set("bots.approvalModes", JSON.stringify({ botId: "clive", mode: "full" }))).status).toBe(200);
-    expect(fx.cards()[0]!.card.subtitle).toBe("Let Clive act without asking (Full access)");
+    expect((await fx.set("bots.approvalModes", JSON.stringify({ botId: "kiwi", mode: "ask" }))).status).toBe(200);
+    expect(fx.cards()[0]!.card.subtitle).toBe("Make Kiwi ask you before each command or file change (Ask for approval)");
     expect(await fx.undo()).toEqual({ claimed: true, state: "undone" });
-    expect(fx.botPatches).toEqual([{ botId: "clive", body: { approvalMode: "full", applyToAllThreads: true } }, { botId: "clive", body: { approvalMode: "ask", applyToAllThreads: true } }]);
+    expect(fx.botPatches).toEqual([{ botId: "kiwi", body: { approvalMode: "ask", applyToAllThreads: true } }, { botId: "kiwi", body: { approvalMode: "full", applyToAllThreads: true } }]);
+  });
+
+  it("refuses a Desk raising its own or another Desk's approval mode", async () => {
+    const fx = fixture();
+    for (const mode of ["edits", "auto", "full"]) {
+      const raised = await fx.set("bots.approvalModes", JSON.stringify({ botId: "clive", mode }));
+      expect(raised.status).toBe(409);
+      expect(String(raised.body.error)).toContain("Raising Clive's approval mode is changed only by the person");
+    }
+    expect(fx.cards()).toEqual([]);
+    expect(fx.botPatches).toEqual([]);
   });
 
   it("refuses an unknown bot, an invalid mode, Custom, and Approve for me on this computer's own desktop", async () => {

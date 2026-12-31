@@ -3849,14 +3849,29 @@ describe("ClaudeDriver turns (fake CLI)", () => {
     expect(JSON.parse(readFileSync(join(scratch, "idle-dump.json"), "utf8")).argv).toContain("--resume");
   }, 30_000);
 
-  it("an exit before result becomes runtime.error + failed turn", async () => {
-    await create("exit-early");
-    await instance.adapter.sendTurn({ threadId: "t-crash", text: "go" });
-    const done = await recorder.until((e) => e.type === "turn.completed");
+  it("an exit before result becomes runtime.error + failed turn, with a key in its stderr masked", async () => {
+    const leakedKey = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
+    const realSpawnCli = procs.spawnCli;
+    const spawnSpy = vi.spyOn(procs, "spawnCli").mockImplementation((...args: Parameters<typeof procs.spawnCli>) => {
+      const child = realSpawnCli(...args);
+      child.stderr.on("data", (c: Buffer) => {
+        if (c.toString().includes("simulated crash")) child.stderr.emit("data", Buffer.from(` api key ${leakedKey}`));
+      });
+      return child;
+    });
+    try {
+      await create("exit-early");
+      await instance.adapter.sendTurn({ threadId: "t-crash", text: "go" });
+      const done = await recorder.until((e) => e.type === "turn.completed");
 
-    expect(done).toMatchObject({ ok: false, stopReason: "exit_before_result" });
-    const error = recorder.events.find((e) => e.type === "runtime.error")!;
-    expect(error.message).toContain("simulated crash");
+      expect(done).toMatchObject({ ok: false, stopReason: "exit_before_result" });
+      const error = recorder.events.find((e) => e.type === "runtime.error")!;
+      expect(error.message).toContain("simulated crash");
+      expect(error.message).toContain("«redacted");
+      expect(error.message).not.toContain(leakedKey);
+    } finally {
+      spawnSpy.mockRestore();
+    }
   });
 
   it("auto-retries transient exits, then completes with exactly one final message", async () => {

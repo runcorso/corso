@@ -6,6 +6,7 @@ import { useSignInStarted } from "@/lib/connect-ai-events";
 import { t } from "@/lib/i18n";
 import { engineDisplayName, engineSetupName } from "@/lib/engine-name";
 import { copyText } from "@/lib/copy-text";
+import { openExternalLink, safeHttpUrl } from "@/lib/app-links";
 import { DEVICE_SIGN_IN_COPY, DeviceSignIn, deviceSignInProvider } from "./DeviceSignIn";
 import { EngineBrowserSignIn } from "./EngineBrowserSignIn";
 import { ClaudeSignIn } from "./ClaudeSignIn";
@@ -328,8 +329,9 @@ function ManagedEngineSetup({ instance, signInOnly }: { instance: InstanceInfo; 
   });
 
   const openLink = async (link: string) => {
-    if (window.ogb?.openExternal) await window.ogb.openExternal(link);
-    else window.open(link, "_blank", "noopener,noreferrer");
+    const safe = safeHttpUrl(link);
+    if (!safe) throw new Error(t("mcp.auth.openFailed"));
+    await openExternalLink(safe);
   };
 
   const signIn = () => run("signin", async () => {
