@@ -4428,7 +4428,8 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
       delete process.env.FAKE_CODEX_RETRY_SCALE;
     }
   }, 20_000);
-  it("never replays a turn after turn/start was acknowledged, even for a transient-looking exit", async () => {
+  it("never replays a turn after turn/start was acknowledged, even for a transient-looking exit, and masks a key in its stderr", async () => {
+    const leakedKey = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";
     const ackGate = join(scratch, "ack-crash-gate");
     process.env.FAKE_CODEX_ACK_CRASH = ackGate;
     // This listener shares the driver's stdout dispatch and the fake polls the gate on a later turn, so the
@@ -4441,6 +4442,9 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
         stdoutSeen += c.toString();
         if (stdoutSeen.includes(`"result":{"turn":{"id":"turn-1"}}`)) writeFileSync(ackGate, "");
       });
+      child.stderr.on("data", (c: Buffer) => {
+        if (c.toString().includes("connection reset")) child.stderr.emit("data", Buffer.from(` api key ${leakedKey}`));
+      });
       return child;
     });
     try {
@@ -4451,6 +4455,8 @@ process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result})+'\\n');});`)
       expect(recorder.events.some((e) => e.type === "turn.retrying")).toBe(false);
       const error = recorder.events.find((e) => e.type === "runtime.error");
       expect(error?.message).toContain("connection reset");
+      expect(error?.message).toContain("«redacted");
+      expect(error?.message).not.toContain(leakedKey);
     } finally {
       spawnSpy.mockRestore();
       delete process.env.FAKE_CODEX_ACK_CRASH;

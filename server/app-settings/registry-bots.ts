@@ -2,12 +2,12 @@
 // exact effect, written through PATCH /api/bots/:id so that route's checks still run.
 import { z } from "zod";
 
-import { approvalModeFor, type ApprovalMode } from "../../shared/approval-mode.ts";
+import { approvalModeFor, approvalModeWidens, type ApprovalMode } from "../../shared/approval-mode.ts";
 import { BOT_PROFILE_LIMITS } from "../../shared/bot-profile.ts";
 import { TOOL_GROUP_LABELS, TOOL_GROUPS, type ToolGroup } from "../../shared/tool-groups.ts";
 import { EFFORT_LEVELS, MAUS_COLOR_NAMES } from "../../shared/wire.ts";
 import type { BotRecord } from "../store.ts";
-import { withoutKeys, type RegistryDeps, type SettingEntry, type WritableSpec } from "./registry.ts";
+import { personOnly, withoutKeys, type RegistryDeps, type SettingEntry, type WritableSpec } from "./registry.ts";
 
 const botId = z.string().regex(/^[\w-]{1,120}$/);
 const forBot = <S extends z.ZodRawShape>(shape: S) => withoutKeys(z.object({ botId, ...shape }).strict());
@@ -72,15 +72,17 @@ export function botEntries(deps: Pick<RegistryDeps, "bots" | "engines" | "patchB
 
   return [
     perBot({
-      id: "bots.approvalModes", label: "Approval mode", help: "What one Desk may do without asking you, on every one of its conversations.", where: "bot-settings",
+      id: "bots.approvalModes", label: "Approval mode", help: "What one Desk may do without asking you, on every one of its conversations. A Desk can only lower it.", where: "bot-settings",
       synonyms: ["permissions", "full access", "approve", "ask", "approval", "autonomy", "approve for me", "auto-accept edits"],
       value: forBot({ mode: z.enum(["ask", "edits", "auto", "full"]) }),
-      allowed: '{"botId","mode"} with mode ask (Ask for approval), edits (Auto-accept edits), auto (Approve for me) or full (Full access). Custom is chosen only in the desktop app',
+      allowed: '{"botId","mode"} with mode ask (Ask for approval), edits (Auto-accept edits), auto (Approve for me) or full (Full access). Only a lower level than the current one; raising it, and Custom, are the person\'s to choose',
       read: everyBot((one) => approvalName(approvalModeFor(one))),
       effect: (one, { mode }) => {
         if (approvalModeFor(one) === "custom") return { refusal: `${one.name} is on Custom approval, which is changed only in the desktop app, in ${one.name}'s Settings. Tell the user where.` };
         // The route takes Approve for me on this computer's own desktop only with the warning its Settings dialog shows.
         if (mode === "auto" && one.computer === "local") return { refusal: `Approve for me while ${one.name} uses this computer's own desktop needs a warning only ${one.name}'s Settings shows. Tell the user to choose it there.` };
+        // Security: a Desk raising its own or another Desk's level widens what it may do without a person.
+        if (approvalModeWidens(approvalModeFor(one), mode)) return { refusal: personOnly(`Raising ${one.name}'s approval mode`, "bot-settings") };
         return { change: `${APPROVAL[mode].effect(one.name)} (${APPROVAL[mode].label})` };
       },
       was: (one, { botId }) => ({ botId, mode: approvalModeFor(one) as Exclude<ApprovalMode, "custom"> }),
